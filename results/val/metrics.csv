@@ -1,0 +1,3 @@
+model,kind,n_seeds,mae,mae_sd,deviance,deviance_sd,r2_vs_hist,r2_vs_hist_sd,r2_vs_lastweek,r2_vs_lastweek_sd,top50,top50_sd,pred_over_actual,pred_over_actual_sd
+Baseline: station×hour×weekday average,baseline,1,0.7296042154918494,,1.1082965302113297,,0.0,,0.397877675947669,,0.47912087912087914,,0.9222539635229086,
+Baseline: same hour last week,baseline,1,0.8762803856362014,,2.8525521611542812,,-0.6607921016279894,,0.0,,0.3714285714285714,,0.960578430098738,

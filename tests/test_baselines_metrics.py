@@ -69,6 +69,6 @@ def test_bootstrap_ci_contains_point_and_detects_clear_gain():
 
 def test_groups_defined_from_fit_rows_only():
     df, stations, fit = toy()
-    g = groups(df, fit)
+    g = groups(df, df.loc[fit])
     assert g["new_stations"].tolist() == [False, False, False, False, True]
     assert g["peak"].all()    # weekday 08:00

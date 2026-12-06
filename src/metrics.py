@@ -61,26 +61,25 @@ def bootstrap_diff(dates, y, p_model, p_ref, metric: str = "mae", n_boot: int = 
     return float(point), float(lo), float(hi)
 
 
-def groups(df: pd.DataFrame, fit_mask: np.ndarray) -> dict[str, np.ndarray]:
-    """Pre-registered groups (D10), defined from the fitting rows only."""
-    fit = df.loc[fit_mask]
-    st_mean = fit.groupby("station")["y"].mean()
+def groups(eval_df: pd.DataFrame, fit_df: pd.DataFrame) -> dict[str, np.ndarray]:
+    """Pre-registered groups (D10) for the rows of eval_df, defined from fit_df only."""
+    st_mean = fit_df.groupby("station")["y"].mean()
     q90, q50 = st_mean.quantile(0.9), st_mean.quantile(0.5)
-    busy_st = set(st_mean.index[st_mean >= q90])
-    quiet_st = set(st_mean.index[st_mean < q50])
-    cell = fit.groupby(["station", "hour", "weekend"])["y"].mean()
-    busy_cells = set(cell.index[cell >= cell.quantile(0.9)])
-    s = df["station"].to_numpy()
-    keys = list(zip(s, df["hour"].to_numpy(), df["weekend"].to_numpy()))
-    h, wk = df["hour"].to_numpy(), df["weekend"].to_numpy()
-    in_busy = np.isin(s, list(busy_st))
-    in_quiet = np.isin(s, list(quiet_st))
+    busy_st = st_mean.index[st_mean >= q90].to_numpy()
+    quiet_st = st_mean.index[st_mean < q50].to_numpy()
+    cell = fit_df.groupby(["station", "hour", "weekend"])["y"].mean().rename("cell_mean")
+    thr = cell.quantile(0.9)
+    cm = eval_df[["station", "hour", "weekend"]].merge(
+        cell.reset_index(), on=["station", "hour", "weekend"], how="left")["cell_mean"].to_numpy()
+    s = eval_df["station"].to_numpy()
+    h, wk = eval_df["hour"].to_numpy(), eval_df["weekend"].to_numpy()
+    in_busy, in_quiet = np.isin(s, busy_st), np.isin(s, quiet_st)
     seen = np.isin(s, st_mean.index.to_numpy())
     return {
         "busy_stations": in_busy,
         "medium_stations": seen & ~in_busy & ~in_quiet,
         "quiet_stations": in_quiet,
-        "busy_station_hours": np.array([k in busy_cells for k in keys]),
+        "busy_station_hours": np.nan_to_num(cm, nan=-1) >= thr,
         "peak": (wk == 0) & (((h >= 7) & (h <= 9)) | ((h >= 16) & (h <= 18))),
         "new_stations": ~seen,
     }

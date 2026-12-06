@@ -41,6 +41,7 @@ def raw_month(ym: str, station_id: str) -> pd.DataFrame:
 
 
 def main() -> int:
+    sys.stdout.reconfigure(encoding="utf-8")
     stations = pd.read_parquet(PROCESSED / "stations.parquet")
     cols = ["station", "date", "hour", "dow", "weekend", "y", "lag168"]
     df = pd.read_parquet(PROCESSED / "dataset.parquet", columns=cols)
