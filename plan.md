@@ -75,15 +75,55 @@ All three use the same features and the same validation period.
 - Explanations: LightGBM feature importance; map of the network's station embeddings.
 - **Check 4:** the two baselines' errors similar in size; busy/peak error larger in trips than at quiet stations; total predicted ≈ total actual over the test period (within ~10–20%).
 
-## 6. Robustness
-Input validation and tests for: unknown station, missing weather, negative or impossible values (e.g. multi-day trips), unexpected file formats, an empty day.
+## 6. Testing and robustness (pytest, `tests/`)
+- **Unit tests** (single functions):
+  - trip-file parsing, including odd names and formats (`.csv.zip`, plain `.csv`);
+  - hourly aggregation keeps zero-pickup hours;
+  - every lag feature is at least 24 h old (no target-day information);
+  - baseline averages use training dates only;
+  - new-station fallback picks the nearest station with history;
+  - daylight-saving days have the right number of hours.
+- **Integration test:** the full pipeline (download → dataset → baselines → models → evaluation) on a tiny fixed sample (a few stations, a few weeks), checked against hand-computed numbers.
+- **Data checks** (garbage in, garbage out):
+  - no negative or impossible values;
+  - trips longer than 24 h or shorter than 1 minute flagged and removed, with counts reported;
+  - station-hours unique;
+  - weather fully present for every modeled hour.
+- **Unexpected inputs:**
+  - unknown station → fallback prediction plus a warning;
+  - missing weather → clear error or imputation plus a flag;
+  - empty day or malformed file → skipped with a logged message, not a crash.
+- Checks 1–4 above are also automated as tests, so they rerun on every change.
+- Rule: tests must pass before each step's results are committed.
 
 ## 7. Documentation
-- `README.md`: exact reproduction commands, seeds, run times.
+- `README.md`: exact reproduction commands, seeds, run times. Doubles as the runbook: one command per step, tested by following it from scratch.
 - `DECISIONS.md`: every judgment call, with reasons.
+- `CLAUDE.md`: project rules for the coding agent:
+  - day-ahead rule;
+  - never evaluate on the test set before settings are frozen and committed;
+  - never delete or modify raw data;
+  - tests must pass before a commit;
+  - keep `plan.md` and `DECISIONS.md` current.
 
 ## 8. Webpage (`docs/`, GitHub Pages)
 Problem → why ML → data → models and why → results vs baselines → where it fails → limitations (pickups ≠ demand / censoring, single city, seasonal coverage).
+
+## 9. Deployment
+- **Code:** public GitHub repository (created only after review); no secrets (no API keys are needed: all data sources are public).
+- **Webpage:** GitHub Pages serving `docs/`.
+- **Deployment runbook** in README:
+  1. create the repo;
+  2. push;
+  3. enable Pages on `docs/`;
+  4. open the live URL and check every figure and link loads;
+  5. confirm the repo contains no data files or secrets.
+
+## 10. Rollback
+- Raw downloads are never modified; every derived file can be rebuilt from them with one command.
+- One commit per completed step, so any step can be reverted without losing earlier work.
+- Git tags at key points: `data-v1` (dataset built), `frozen-settings` (before the test set is opened), `results-v1` (after test evaluation).
+- If a check fails after a step, revert to the previous tag, fix, and rerun only the affected steps; the failure and fix are logged in `DECISIONS.md`.
 
 ## Run order
 1. Download → Check 1
@@ -91,6 +131,8 @@ Problem → why ML → data → models and why → results vs baselines → wher
 3. Baselines → Check 2
 4. Poisson regression → LightGBM → rolling checks (baselines + LightGBM; network on 2 months and Poisson regression if time allows) → network → Check 3
 5. Freeze settings (commit) → test evaluation → Check 4
-6. Robustness tests → README, DECISIONS.md → webpage draft
+6. README (runbook), DECISIONS.md → webpage draft
+
+Tests are written alongside each step (step 0: `CLAUDE.md` and the test scaffold), not at the end.
 
 If time runs short, the network gets fewer tuning settings; any reduction is logged in `DECISIONS.md`.
