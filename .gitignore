@@ -11,3 +11,7 @@ data/processed/
 .env
 *.key
 
+
+# Rebuildable outputs (rerun the pipeline)
+results/preds/
+results/models/
