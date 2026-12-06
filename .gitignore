@@ -1,0 +1,13 @@
+# Environment
+.venv/
+__pycache__/
+*.pyc
+
+# Data is downloaded by src/download_data.py (too large for git)
+data/raw/
+data/processed/
+
+# Secrets (never commit)
+.env
+*.key
+
