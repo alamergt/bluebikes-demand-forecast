@@ -123,7 +123,7 @@ def fit_trainval(model: str, cfg: dict, seed: int, X, y, t0: int, v1: int):
     return MODELS[model](**params).fit(Xs, ys, seed=seed)
 
 
-def test(model: str) -> None:
+def test(model: str, max_new: int | None = None) -> None:
     cfg = assert_frozen()[model]
     X, y, sp = load_matrix(), targets(), load_splits()
     t0, v1 = sp["train"][0], sp["val"][1]
@@ -133,6 +133,8 @@ def test(model: str) -> None:
     for seed in seeds:
         if (PREDS / f"test_{model}_seed{seed}.npy").exists():
             print(f"{model} seed {seed}: already done"); continue
+        if max_new is not None and len(log) >= max_new:
+            break
         start = time.time()
         m = fit_trainval(model, cfg, seed, X, y, t0, v1)
         fit_s = time.time() - start
@@ -174,11 +176,12 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("phase", choices=["validate", "test", "perfect"])
     ap.add_argument("model", nargs="?", choices=list(MODELS))
+    ap.add_argument("--max-new-seeds", type=int, default=None, help="stop after this many new seeds")
     a = ap.parse_args()
     if a.phase == "validate":
         validate(a.model)
     elif a.phase == "test":
-        test(a.model)
+        test(a.model, a.max_new_seeds)
     else:
         perfect()
     return 0
