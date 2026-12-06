@@ -47,6 +47,7 @@ def main() -> int:
     X = load_matrix()
     if a.what == "baselines":
         meta["lag168"] = np.asarray(X[:, FEATURES.index("lag168")])
+        meta["avg4w"] = np.asarray(X[:, FEATURES.index("avg4w")])
         stations = pd.read_parquet(PROCESSED / "stations.parquet")
     else:
         frozen = json.loads((RESULTS / "frozen_settings.json").read_text())[a.what]
@@ -60,7 +61,7 @@ def main() -> int:
             b = baseline_predict(meta, fit, stations)
             res = [{"month": month, "model": k, "mae": mae(y[m0:m1], b[k][m0:m1]),
                     "deviance": poisson_deviance(y[m0:m1], b[k][m0:m1])}
-                   for k in ("hist_mean", "last_week")]
+                   for k in ("hist_mean", "last_week", "recent_4w")]
         else:
             rows = np.sort(np.random.default_rng(0).choice(m0, size=min(m0, SAMPLE), replace=False))
             params = dict(frozen["params"])

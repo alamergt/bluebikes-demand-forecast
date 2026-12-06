@@ -1,0 +1,8 @@
+model,seed,fit_seconds,predict_seconds_test
+poisson_glm,0,92.5,5.16
+neural_net,0,65.3,4.14
+neural_net,1,61.0,3.99
+neural_net,2,60.5,4.07
+lightgbm,0,222.2,114.63
+lightgbm,1,219.1,113.73
+lightgbm,2,221.9,113.59

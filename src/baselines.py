@@ -2,6 +2,8 @@
 
 (a) last_week: same station, same hour, 7 days earlier.
 (b) hist_mean: station x hour x day-of-week mean over the fitting period (zeros included).
+(c) recent_4w: same station, hour and weekday, averaged over the 4 weeks before the target day
+    (added after the test-period Check 4 showed (b) is season-blind; see DECISIONS.md D27).
 Stations with no history in the fitting period use the nearest station that has history.
 If last week's value is missing (station not active then), last_week falls back to hist_mean.
 """
@@ -56,5 +58,10 @@ def predict(df: pd.DataFrame, fit_mask: np.ndarray, stations: pd.DataFrame) -> d
     hist = np.nan_to_num(hist, nan=0.0)
     last = df["lag168"].to_numpy(dtype="float64")
     last = np.where(np.isnan(last), hist, last)
-    return {"last_week": last, "hist_mean": hist, "station_used": s,
+    out = {"last_week": last, "hist_mean": hist}
+    if "avg4w" in df:
+        # (c) recent_4w: same station/hour/weekday over the last 4 weeks (added after Check 4, D27)
+        r4 = df["avg4w"].to_numpy(dtype="float64")
+        out["recent_4w"] = np.where(np.isnan(r4), hist, r4)
+    return {**out, "station_used": s,
             "new_station": ~has_hist[df["station"].to_numpy()]}

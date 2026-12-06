@@ -22,4 +22,6 @@ See [`check2_baselines.md`](check2_baselines.md): for MIT at Mass Ave / Amherst 
 - Settings frozen and committed before any test prediction (DECISIONS.md, "Frozen before the test set").
 
 ## Check 4: sanity of the results
-Automated in `src/evaluate.py`; PASS on validation (baseline MAEs 0.730 vs 0.876; busy-station peak error 2.78 vs 0.34 at quiet stations; predicted/actual totals 0.92–1.00). Test-period result: see [`test/summary.md`](test/summary.md).
+Automated in `src/evaluate.py`.
+- **Validation: PASS** (baseline MAEs 0.730 vs 0.876; busy-station peak error 2.78 vs 0.34 at quiet stations; predicted/actual totals 0.92–1.00).
+- **Test: FAIL on one criterion, explained** (DECISIONS D27, D29). Baseline MAEs 0.834 vs 1.025 (ratio 1.23, pass); busy-station peak error 3.40 vs 0.37 at quiet stations (pass); predicted/actual totals: last-week baseline 1.001, last-4-weeks baseline 0.997, Poisson regression 0.972, LightGBM 0.991, network 1.016, but the all-period average baseline 0.762 (fail). Cause: that baseline averages in winters (1.00 vs 1.23 pickups per station-hour), not a units or time-zone error, since everything else lands within 3% of the total. It led to adding the last-4-weeks baseline.

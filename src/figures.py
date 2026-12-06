@@ -20,11 +20,13 @@ from src.config import FIGURES, PROCESSED, RESULTS, ROOT
 
 # Validated categorical slots 1-3 (dataviz reference palette); baselines in neutral grays.
 C = {"Poisson regression": "#257de0", "LightGBM": "#f47230", "Neural network": "#00b894",
-     "Baseline: station×hour×weekday average": "#666666", "Baseline: same hour last week": "#b0b0b0",
+     "Baseline: station×hour×weekday average": "#555555", "Baseline: same hour last week": "#bdbdbd",
+     "Baseline: last-4-weeks average": "#8a8a8a", "recent_4w": "#8a8a8a",
      "poisson_glm": "#257de0", "lightgbm": "#f47230", "neural_net": "#00b894",
-     "hist_mean": "#666666", "last_week": "#b0b0b0"}
+     "hist_mean": "#555555", "last_week": "#bdbdbd"}
 LABEL = {"poisson_glm": "Poisson regression", "lightgbm": "LightGBM", "neural_net": "Neural network",
-         "hist_mean": "Baseline: average", "last_week": "Baseline: last week"}
+         "hist_mean": "Baseline: all-period average", "last_week": "Baseline: last week",
+         "recent_4w": "Baseline: last-4-weeks average"}
 TEXT, GRID = "#191919", "#e6e6e6"
 plt.rcParams.update({"font.size": 10, "axes.edgecolor": "#999999", "axes.labelcolor": TEXT,
                      "xtick.color": "#666666", "ytick.color": "#666666", "axes.spines.top": False,
@@ -59,7 +61,7 @@ def mae_by_group(split="test"):
     ax.set_xticks(range(len(groups)), [names[k] for k in groups])
     ax.set_ylabel("Mean absolute error (pickups per station-hour)")
     ax.set_title(f"Error by station group ({split} period, Jul–Oct 2026)" if split == "test" else "Error by station group (validation)", loc="left", color=TEXT)
-    ax.legend(ncol=3, fontsize=8, loc="upper right")
+    ax.legend(ncol=3, fontsize=8, loc="upper center", bbox_to_anchor=(0.5, -0.2))
     ax.grid(axis="x", visible=False)
     save(fig, f"mae_by_group_{split}.png")
 
@@ -70,16 +72,20 @@ def daily_mae(split="test"):
         return
     d = pd.read_csv(f, parse_dates=["date"])
     fig, ax = plt.subplots(figsize=(9, 3.6))
-    ax.plot(d.date, d.mae_base, color=C["hist_mean"], lw=2, label="Baseline: average")
-    ax.plot(d.date, d.mae_model, color=C["lightgbm"], lw=2, label="Best model")
-    events = {"2026-07-04": "July 4", "2026-09-01": "Move-in", "2026-10-17": "Head of\nthe Charles"}
+    ax.plot(d.date, d.mae_base, color=C["hist_mean"], lw=2, label="Baseline: all-period average")
+    ax.plot(d.date, d.mae_model, color=C["lightgbm"], lw=2, label="LightGBM (mean of 3 seeds)")
+    events = {"2026-07-04": "July 4", "2026-09-01": "Move-in", "2026-09-27": "Storm (Sep 26-28)",
+              "2026-10-17": "Head of\nthe Charles"}
     for day, lab in events.items():
         t = pd.Timestamp(day)
         if t in set(d.date):
             ax.axvline(t, color="#999999", lw=1, ls=":")
             ax.text(t, ax.get_ylim()[1], lab, fontsize=8, color="#666666", ha="center", va="bottom")
+    import matplotlib.dates as mdates
+    ax.xaxis.set_major_locator(mdates.MonthLocator())
+    ax.xaxis.set_major_formatter(mdates.DateFormatter("%b %Y"))
     ax.set_ylabel("Daily MAE")
-    ax.set_title("Daily error over the test period", loc="left", color=TEXT, pad=18)
+    ax.set_title("Daily error over the test period", loc="left", color=TEXT, pad=26)
     ax.legend(loc="upper left", fontsize=8)
     save(fig, f"daily_mae_{split}.png")
 
@@ -137,6 +143,18 @@ def feature_importance():
     imp = pd.Series(b.feature_importance("gain"), index=b.feature_name()).sort_values()
     imp = imp / imp.sum()
     imp = imp.tail(15)
+    nice = {"hour_mean28": "Same hour, last 28 days (avg)", "avg4w": "Same hour & weekday, last 4 weeks",
+            "lag168": "Same hour last week", "lag24": "Same hour yesterday", "station": "Station identity",
+            "hour": "Hour of day", "day_lag1": "Station total yesterday", "day_mean7": "Station daily avg, last 7 days",
+            "fc_precip_day": "Forecast rain, whole day", "dow": "Day of week",
+            "fc_temperature_2m": "Forecast temperature", "fc_precipitation": "Forecast rain, that hour",
+            "doy_sin": "Season (day of year, sin)", "doy_cos": "Season (day of year, cos)",
+            "sys_lag1": "Network total yesterday", "sys_mean7": "Network daily avg, last 7 days",
+            "fc_cloud_cover": "Forecast cloud cover", "fc_wind_speed_10m": "Forecast wind",
+            "mit_term": "MIT term", "harvard_term": "Harvard term", "holiday": "Holiday",
+            "weekend": "Weekend", "month": "Month", "lat": "Latitude", "lon": "Longitude",
+            "capacity": "Dock capacity", "n_nearby_500m": "Stations within 500 m"}
+    imp.index = [nice.get(i, i) for i in imp.index]
     fig, ax = plt.subplots(figsize=(6.5, 4.6))
     ax.barh(imp.index, imp.values, color=C["lightgbm"], height=0.7)
     ax.set_xlabel("Share of total gain")
@@ -185,10 +203,11 @@ def rolling():
         return
     r = pd.concat(frames)
     fig, ax = plt.subplots(figsize=(9, 3.6))
-    for m in ("hist_mean", "last_week", "poisson_glm", "lightgbm", "neural_net"):
+    for m in ("hist_mean", "last_week", "recent_4w", "poisson_glm", "lightgbm", "neural_net"):
         d = r[r.model == m].sort_values("month")
         if len(d):
-            ax.plot(d.month, d.mae, marker="o", ms=5, lw=2, color=C[m], label=LABEL[m])
+            ax.plot(d.month, d.mae, marker="o", ms=5, lw=2, color=C[m], label=LABEL[m],
+                    ls="--" if m in ("hist_mean", "last_week", "recent_4w") else "-")
     ax.set_ylabel("Monthly MAE")
     ax.set_title("Rolling-origin check: each month predicted by models trained only on earlier data",
                  loc="left", color=TEXT, fontsize=10)
@@ -196,9 +215,27 @@ def rolling():
     save(fig, "rolling_months.png")
 
 
+def learning_curve():
+    f = RESULTS / "learning_curve.csv"
+    if not f.exists():
+        return
+    d = pd.read_csv(f).sort_values("rows")
+    fig, ax = plt.subplots(figsize=(6.5, 3.4))
+    ax.plot(d.rows / 1e6, d.val_mae, marker="o", ms=6, lw=2, color=C["lightgbm"], label="LightGBM")
+    ax.axhline(0.7296, color=C["hist_mean"], lw=1.5, ls="--", label="Best baseline (all-period average)")
+    for r in d.itertuples():
+        ax.annotate(f"{r.val_mae:.4f}", (r.rows / 1e6, r.val_mae), textcoords="offset points",
+                    xytext=(0, 8), ha="center", fontsize=8, color=TEXT)
+    ax.set_xlabel("Training rows (millions)")
+    ax.set_ylabel("Validation MAE")
+    ax.set_title("More data helps LightGBM, with shrinking returns", loc="left", color=TEXT)
+    ax.legend(fontsize=8, loc="center right")
+    save(fig, "learning_curve.png")
+
+
 def main() -> int:
     for f in (mae_by_group, daily_mae, example_station, loss_curves, feature_importance,
-              embedding_map, rolling):
+              embedding_map, rolling, learning_curve):
         f()
     mae_by_group("val")
     docs = ROOT / "docs" / "figures"

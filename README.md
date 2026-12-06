@@ -42,6 +42,7 @@ uv run python -m src.rolling lightgbm
 uv run python -m src.rolling neural_net --months 2026-01 2026-02
 uv run python -m src.rolling poisson_glm
 uv run python -m src.evaluate test
+uv run python -m src.learning_curve 500000 1000000 2000000 3500000
 uv run python -m src.figures                        # results/figures + docs/figures
 ```
 
@@ -80,4 +81,18 @@ plan.md, DECISIONS.md, CLAUDE.md
 - The test phase refuses to run until the chosen settings are committed (`results/frozen_settings.json`).
 
 ## Run times
-*(filled in after the run)*
+Measured on a laptop (4 threads, 8 GB RAM), Dec 2026:
+
+| Step | Time |
+|---|---|
+| Download (673 MB) | 3 min |
+| Aggregate trips / build dataset / feature matrix | 1 min / 40 s / 20 s |
+| Tuning, 12 settings each on 2M rows | LightGBM ~45 min, Poisson regression ~16 min, network ~20 min |
+| Validation refits (2M rows) | Poisson regression 118 s, LightGBM 341 s, network 99 s |
+| Test refits per seed (2M rows) / prediction of 1.81M test rows | Poisson regression 92 s / 5 s; LightGBM ~220 s / ~114 s; network ~62 s / ~4 s |
+| Perfect-weather LightGBM | 6 min |
+| Rolling checks (8 months) | baselines 1 min; LightGBM ~36 min; Poisson regression ~16 min; network (2 months) 3 min |
+| Learning curve (0.5M–3.5M rows) | ~18 min |
+| Test suite | ~25 s |
+
+Steps longer than ~10 minutes were run in resumable batches (`src.tune` skips finished settings; `src.train_final test --max-new-seeds 1`; `src.rolling --months ...`; `src.learning_curve <sizes>`).

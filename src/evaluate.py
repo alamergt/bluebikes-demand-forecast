@@ -18,7 +18,8 @@ from src.features import FEATURES, load_matrix, load_splits
 from src.metrics import bootstrap_diff, groups, mae, poisson_deviance, r2_vs, top_k_hit_rate
 
 MODEL_NAMES = {"poisson_glm": "Poisson regression", "lightgbm": "LightGBM", "neural_net": "Neural network"}
-BASE_NAMES = {"hist_mean": "Baseline: station×hour×weekday average", "last_week": "Baseline: same hour last week"}
+BASE_NAMES = {"hist_mean": "Baseline: station×hour×weekday average", "last_week": "Baseline: same hour last week",
+              "recent_4w": "Baseline: last-4-weeks average"}
 EVENTS = {"2026-07-04": "July 4 (fireworks)", "2026-09-01": "Sep 1 (student move-in)",
           "2026-10-17": "Head of the Charles (Sat)", "2026-10-18": "Head of the Charles (Sun)"}
 PREDS = RESULTS / "preds"
@@ -28,6 +29,7 @@ def load(split: str):
     meta = pd.read_parquet(PROCESSED / "meta.parquet")
     X = load_matrix()
     meta["lag168"] = np.asarray(X[:, FEATURES.index("lag168")])
+    meta["avg4w"] = np.asarray(X[:, FEATURES.index("avg4w")])
     sp = load_splits()
     e0, e1 = sp[split]
     fit_end = sp["train"][1] if split == "val" else sp["val"][1]
@@ -36,7 +38,7 @@ def load(split: str):
     stations = pd.read_parquet(PROCESSED / "stations.parquet")
     base = baseline_predict(meta, fit_mask, stations)
     ev = meta.iloc[e0:e1].reset_index(drop=True)
-    for k in ("hist_mean", "last_week"):
+    for k in BASE_NAMES:
         ev[k] = base[k][e0:e1]
     g = groups(ev, meta.iloc[:fit_end])
     obs = np.asarray(load_matrix("X_obs")[e0:e1])
@@ -89,6 +91,7 @@ def main() -> int:
                  "metric_deviance": [poisson_deviance(y, p) for p in p_list],
                  "metric_r2_vs_hist": [r2_vs(y, p, ev.hist_mean) for p in p_list],
                  "metric_r2_vs_lastweek": [r2_vs(y, p, ev.last_week) for p in p_list],
+                 "metric_r2_vs_recent4w": [r2_vs(y, p, ev.recent_4w) for p in p_list],
                  "metric_top50": [top_k_hit_rate(d, y, p) for p in p_list],
                  "metric_pred_over_actual": [p.sum() / y.sum() for p in p_list]}
         row = {"model": name, "kind": kind, "n_seeds": len(p_list)}
@@ -104,12 +107,12 @@ def main() -> int:
                              "mae": float(np.mean([mae(y[mask], p[mask]) for p in p_list])),
                              "deviance": float(np.mean([poisson_deviance(y[mask], p[mask]) for p in p_list]))})
 
-    for b in ("hist_mean", "last_week"):
+    for b in BASE_NAMES:
         score(BASE_NAMES[b], [ev[b].to_numpy()], "baseline")
     for m, plist in preds.items():
         score(MODEL_NAMES[m], plist, "model")
         p0 = plist[0]
-        for b in ("hist_mean", "last_week"):
+        for b in BASE_NAMES:
             for metric in ("mae", "deviance"):
                 pt, lo, hi = bootstrap_diff(d, y, p0, ev[b].to_numpy(), metric=metric)
                 ref = mae(y, ev[b]) if metric == "mae" else poisson_deviance(y, ev[b].to_numpy())
@@ -176,20 +179,26 @@ def main() -> int:
     qt = gi.loc[(BASE_NAMES["hist_mean"], "quiet_stations"), "mae"]
     tot = met[["model", "pred_over_actual"]]
     c4 = [ratio < 3, bp > qt, tot.pred_over_actual.between(0.8, 1.2).all()]
+    off = tot[~tot.pred_over_actual.between(0.8, 1.2)]
     lines += ["", f"## Check 4: sanity of the results ({'PASS' if all(c4) else 'FAIL'})", "",
               f"- Baseline MAEs similar in size: {hm.mae:.3f} vs {lw.mae:.3f} (ratio {ratio:.2f}; fail if ≥ 3) → {c4[0]}",
               f"- Error larger at busy stations at peak than at quiet stations (baseline, in trips): {bp:.3f} vs {qt:.3f} → {c4[1]}",
               "- Total predicted / actual within 0.8–1.2: " + ", ".join(f"{r.model} {r.pred_over_actual:.3f}" for r in tot.itertuples()) + f" → {c4[2]}"]
+    if len(off):
+        lines += [f"  - Outside the range: {', '.join(off.model)}. Diagnosis: the all-period average includes winters "
+                  "(mean 1.00 pickups per station-hour before July 2026 vs 1.23 in Jul–Oct 2026), so it is season-blind "
+                  "and under-predicts summer. Not a units or time-zone error: the models and the last-week baseline "
+                  "land within 3% of the actual total. This prompted the last-4-weeks baseline (D27)."]
 
     # ---- tables ----
     def fmt(v, sd):
         return f"{v:.4f}" + (f" ± {sd:.4f}" if pd.notna(sd) else "")
     lines += ["", "## Overall metrics", "",
-              "| Model | MAE | Poisson deviance | R² vs avg baseline | R² vs last week | Top-50 hit rate | Predicted/actual |",
-              "|---|---|---|---|---|---|---|"]
+              "| Model | MAE | Poisson deviance | R² vs avg baseline | R² vs last week | R² vs last 4 weeks | Top-50 hit rate | Predicted/actual |",
+              "|---|---|---|---|---|---|---|---|"]
     for r in met.itertuples():
         lines.append(f"| {r.model} | {fmt(r.mae, r.mae_sd)} | {fmt(r.deviance, r.deviance_sd)} | {r.r2_vs_hist:.4f} | "
-                     f"{r.r2_vs_lastweek:.4f} | {r.top50:.3f} | {r.pred_over_actual:.3f} |")
+                     f"{r.r2_vs_lastweek:.4f} | {r.r2_vs_recent4w:.4f} | {r.top50:.3f} | {r.pred_over_actual:.3f} |")
     if len(ci):
         lines += ["", "## Difference from baselines (95% bootstrap CI over days; negative = model better)", "",
                   "| Model | vs | Metric | Difference | 95% CI | Relative |", "|---|---|---|---|---|---|"]
