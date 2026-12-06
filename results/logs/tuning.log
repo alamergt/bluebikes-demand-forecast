@@ -1,1 +1,55 @@
 === lightgbm 05:28
+  setting 3: dev 0.9728 mae 0.6981 (395s, best_iter 1014)
+  setting 4: dev 0.9787 mae 0.6988 (134s, best_iter 416)
+=== lightgbm 05:49
+=== foreground batches from 05:49 (background job stopped by low-memory reaper)
+  setting 7: dev 0.9795 mae 0.6996 (104s, best_iter 249)
+time budget for this call reached; rerun to continue
+  setting 8: dev 0.9812 mae 0.7016 (119s, best_iter 318)
+  setting 9: dev 0.9732 mae 0.6968 (185s, best_iter 477)
+time budget for this call reached; rerun to continue
+  setting 10: dev 0.9811 mae 0.7000 (119s, best_iter 521)
+  setting 11: dev 0.9764 mae 0.6981 (159s, best_iter 310)
+all settings done
+  setting 0: dev 1.0437 mae 0.7320 (95s, best_iter 384)
+time budget for this call reached; rerun to continue
+  setting 1: dev 1.1383 mae 0.7898 (20s, best_iter 45)
+  setting 2: dev 1.0433 mae 0.7309 (141s, best_iter 601)
+  setting 3: dev 1.1377 mae 0.7895 (20s, best_iter 48)
+  setting 4: dev 1.0430 mae 0.7307 (150s, best_iter 652)
+  setting 5: dev 1.0429 mae 0.7310 (129s, best_iter 546)
+time budget for this call reached; rerun to continue
+  setting 6: dev 1.0927 mae 0.7652 (28s, best_iter 85)
+  setting 7: dev 1.0428 mae 0.7310 (122s, best_iter 524)
+  setting 8: dev 1.0445 mae 0.7328 (80s, best_iter 332)
+  setting 9: dev 1.0433 mae 0.7307 (153s, best_iter 663)
+  setting 10: dev 1.0677 mae 0.7508 (35s, best_iter 122)
+time budget for this call reached; rerun to continue
+  setting 11: dev 1.0441 mae 0.7325 (80s, best_iter 328)
+all settings done
+    epoch 1: train 0.0939 val 0.1724 (8s)
+    epoch 2: train 0.0399 val 0.1639 (8s)
+    epoch 3: train 0.0335 val 0.1674 (8s)
+    epoch 4: train 0.0305 val 0.1630 (8s)
+    epoch 5: train 0.0280 val 0.1598 (8s)
+    epoch 6: train 0.0260 val 0.1553 (8s)
+    epoch 7: train 0.0245 val 0.1551 (8s)
+    epoch 8: train 0.0229 val 0.1548 (8s)
+    epoch 9: train 0.0219 val 0.1613 (8s)
+    epoch 10: train 0.0212 val 0.1567 (8s)
+  setting 0: dev 0.9917 mae 0.7104 (84s, best_iter 8)
+time budget for this call reached; rerun to continue
+  setting 1: dev 0.9876 mae 0.6996 (103s, best_iter 7)
+  setting 2: dev 0.9978 mae 0.6947 (45s, best_iter 2)
+  setting 3: dev 0.9978 mae 0.7044 (57s, best_iter 2)
+  setting 4: dev 1.0074 mae 0.7074 (131s, best_iter 2)
+  setting 5: dev 1.0085 mae 0.7002 (117s, best_iter 2)
+time budget for this call reached; rerun to continue
+  setting 6: dev 1.0064 mae 0.6993 (115s, best_iter 2)
+  setting 7: dev 1.0067 mae 0.6997 (112s, best_iter 2)
+  setting 8: dev 1.0053 mae 0.7061 (271s, best_iter 2)
+time budget for this call reached; rerun to continue
+  setting 9: dev 1.0004 mae 0.6995 (79s, best_iter 2)
+  setting 10: dev 1.0003 mae 0.7003 (46s, best_iter 2)
+  setting 11: dev 1.0095 mae 0.6918 (112s, best_iter 2)
+all settings done

@@ -1,10 +1,10 @@
 """Step 4c/5a: train the chosen settings.
 
-  validate : fit the best tuned setting of each model on the FULL training period, early-stop on
-             validation, save validation predictions, loss curves and the stopping point.
+  validate : refit the best tuned setting of each model on the 2M-row training sample, early-stop
+             on validation, save validation predictions, loss curves and the stopping point.
   test     : refuses to run unless results/frozen_settings.json exists and is committed in git.
-             Refits on train + validation with the frozen settings (fixed rounds/epochs) for each
-             seed and saves test-period predictions.
+             Refits on a 2M-row sample of train + validation with the frozen settings (fixed
+             rounds/epochs), one sample per seed, and saves test-period predictions.
   perfect  : like test (LightGBM, seed 0) but trained and tested with OBSERVED weather
              ("perfect forecast" upper bound).
 
@@ -32,7 +32,7 @@ from src.models import MODELS
 PREDS = RESULTS / "preds"
 MODELS_DIR = RESULTS / "models"
 FROZEN = RESULTS / "frozen_settings.json"
-GLM_SAMPLE = 2_000_000   # sparse design matrix for the full period does not fit in memory (D24)
+SAMPLE = 2_000_000   # all models are fitted on 2M-row samples (D24): memory and run-time limits
 
 
 def best_setting(model: str) -> dict:
@@ -66,16 +66,14 @@ def validate(model: str) -> None:
     (t0, t1), (v0, v1) = sp["train"], sp["val"]
     params = best_setting(model)
     Xv, yv = np.asarray(X[v0:v1]), y[v0:v1]
+    rows = sample_rows(t1, SAMPLE, 0)            # the same 2M-row sample used in tuning
+    Xs, ys = np.asarray(X[rows]), y[rows]
     start = time.time()
-    if model == "poisson_glm":
-        rows = sample_rows(t1, GLM_SAMPLE)
-        m = MODELS[model](**params).fit(np.asarray(X[rows]), y[rows])
-    elif model == "lightgbm":
+    if model == "lightgbm":
         params = {**params, "num_boost_round": 4000}
-        m = MODELS[model](**params).fit(X[t0:t1], y[t0:t1], Xv, yv, seed=0)
-    else:
+    elif model == "neural_net":
         params = {**params, "max_epochs": 15}
-        m = MODELS[model](**params).fit(X[t0:t1], y[t0:t1], Xv, yv, seed=0)
+    m = MODELS[model](**params).fit(Xs, ys, Xv, yv, seed=0)
     fit_s = time.time() - start
     start = time.time()
     p = m.predict(Xv)
@@ -113,14 +111,16 @@ def assert_frozen() -> dict:
 
 
 def fit_trainval(model: str, cfg: dict, seed: int, X, y, t0: int, v1: int):
+    """Refit on a 2M-row sample of train + validation (seed-specific sample), fixed rounds/epochs."""
+    rows = sample_rows(v1 - t0, SAMPLE, seed) + t0
+    Xs, ys = np.asarray(X[rows]), y[rows]
     if model == "poisson_glm":
-        rows = sample_rows(v1, GLM_SAMPLE, seed)
-        return MODELS[model](**cfg["params"]).fit(np.asarray(X[rows]), y[rows])
+        return MODELS[model](**cfg["params"]).fit(Xs, ys)
     if model == "lightgbm":
         params = {**cfg["params"], "num_boost_round": cfg["final_rounds"], "early_stopping": 0}
-        return MODELS[model](**params).fit(X[t0:v1], y[t0:v1], seed=seed)
+        return MODELS[model](**params).fit(Xs, ys, seed=seed)
     params = {**cfg["params"], "fixed_epochs": cfg["final_epochs"]}
-    return MODELS[model](**params).fit(X[t0:v1], y[t0:v1], seed=seed)
+    return MODELS[model](**params).fit(Xs, ys, seed=seed)
 
 
 def test(model: str) -> None:

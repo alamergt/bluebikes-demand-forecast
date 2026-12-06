@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tomorrow's bikes: day-ahead demand at every Bluebikes station</title>
+<style>
+  :root { --text:#191919; --muted:#5f5f5f; --line:#e3e3e3; --bg:#ffffff; --soft:#f6f6f4;
+          --accent:#f47230; --blue:#257de0; --aqua:#00b894; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--text);
+         font: 17px/1.6 -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+  main { max-width: 860px; margin: 0 auto; padding: 48px 22px 80px; }
+  h1 { font-size: 2.1rem; line-height:1.2; margin: 0 0 10px; }
+  h2 { font-size: 1.45rem; margin: 52px 0 12px; padding-top: 10px; border-top: 1px solid var(--line); }
+  h3 { font-size: 1.1rem; margin: 28px 0 8px; }
+  p, li { max-width: 72ch; }
+  .lede { font-size: 1.15rem; color: var(--muted); margin-bottom: 26px; }
+  .meta { font-size: .9rem; color: var(--muted); }
+  .tiles { display:grid; grid-template-columns: repeat(auto-fit, minmax(170px,1fr)); gap:12px; margin: 26px 0; }
+  .tile { background: var(--soft); border-radius: 10px; padding: 14px 16px; }
+  .tile .num { font-size: 1.6rem; font-weight: 650; }
+  .tile .lab { font-size: .85rem; color: var(--muted); }
+  table { border-collapse: collapse; width: 100%; font-size: .9rem; margin: 14px 0 6px; }
+  th, td { text-align: left; padding: 7px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { font-weight: 600; background: var(--soft); }
+  td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; }
+  tr.best td { font-weight: 650; }
+  figure { margin: 22px 0; }
+  figure img { width: 100%; height: auto; border: 1px solid var(--line); border-radius: 8px; }
+  figcaption { font-size: .88rem; color: var(--muted); margin-top: 6px; }
+  .note { background: var(--soft); border-left: 4px solid var(--accent); padding: 12px 16px; border-radius: 6px; margin: 18px 0; }
+  code { background: var(--soft); padding: 1px 5px; border-radius: 4px; font-size: .88em; }
+  nav { font-size: .9rem; margin: 18px 0 0; color: var(--muted); }
+  nav a { color: var(--muted); margin-right: 12px; }
+  a { color: var(--blue); }
+</style>
+</head>
+<body>
+<main>
+
+<h1>Tomorrow's bikes: predicting demand at every Bluebikes station, a day ahead</h1>
+<p class="lede">Every night, a bikeshare operator decides where to send rebalancing trucks. This project predicts, at midnight, how many bikes will be picked up at each of Boston's ~600 Bluebikes stations in every hour of the next day, and tests honestly whether machine learning beats the simple rules an operator could use instead.</p>
+<p class="meta">15.561 HW4 · Data: 13.4 million Bluebikes trips, Jan 2024 – Oct 2026 · Code: <a href="https://github.com/">GitHub repository</a> (link added on publication)</p>
+<nav><a href="#problem">Problem</a><a href="#why-ml">Why ML</a><a href="#data">Data</a><a href="#models">Models</a><a href="#evaluation">Evaluation</a><a href="#results">Results</a><a href="#failures">Where it fails</a><a href="#limitations">Limitations</a></nav>
+
+<!--RESULT_TILES-->
+
+<h2 id="problem">1. The problem and the decision</h2>
+<p><strong>Who decides:</strong> the Bluebikes operator, planning tomorrow's rebalancing trucks and dock space. Stations that run empty lose riders; stations that fill up block returns.</p>
+<p><strong>What is predicted:</strong> at midnight before day <em>D</em>, the expected number of pickups at every station for every hour of <em>D</em>. That is ~14,000 numbers per night.</p>
+<p><strong>The day-ahead rule:</strong> the model may only use what the operator actually knows at midnight: pickups up to the previous day, the weather <em>forecast</em> issued the day before, the calendar and station attributes. Same-day counts and actual weather are off limits; using them would make the model look better than it could ever be in practice.</p>
+
+<h2 id="why-ml">2. Why this is an ML problem, and whether it needs one</h2>
+<p><strong>It is a prediction problem, not a causal one.</strong> The operator's payoff comes from <em>knowing</em> tomorrow's demand (like deciding whether to take an umbrella), not from <em>changing</em> it (like hiring a rain dancer). Whether moving bikes <em>causes</em> more ridership would need an experiment; this model does not answer that.</p>
+<p><strong>Can it be done without AI?</strong> Yes, partly. An operator can plan with rules: "same as the same hour last week" or "the station's usual average for this hour and weekday". These are the two non-AI baselines below, and they are reasonable.</p>
+<p><strong>Why ML could do better:</strong> demand depends on factors that <em>interact</em>. Rain hurts weekend leisure trips more than weekday commutes; a station near MIT empties at 9 am during the semester but not in August; a warm day in March behaves differently from one in July; ridership grows year over year. Writing a rule for every combination, at 600 stations, is not feasible. Nobody can write those rules down, which is the course's test for when ML is appropriate.</p>
+
+<h2 id="data">3. Data</h2>
+<table>
+<tr><th>Data</th><th>Source</th><th>Use</th></tr>
+<tr><td>34 monthly trip files (13,465,082 trips)</td><td><a href="https://bluebikes.com/system-data">Bluebikes system data</a></td><td>Label: pickups per station per hour</td></tr>
+<tr><td>Station information (dock capacity)</td><td><a href="https://gbfs.bluebikes.com/gbfs/en/station_information.json">Bluebikes GBFS feed</a></td><td>Station features</td></tr>
+<tr><td>Weather forecasts as issued the day before</td><td><a href="https://open-meteo.com/en/docs/previous-runs-api">Open-Meteo Previous Runs API</a></td><td>Model inputs</td></tr>
+<tr><td>Observed weather</td><td><a href="https://open-meteo.com/en/docs/historical-weather-api">Open-Meteo historical archive</a></td><td>"Perfect forecast" comparison only</td></tr>
+<tr><td>Holidays; MIT and Harvard term dates</td><td><code>holidays</code> package; MIT and Harvard registrars</td><td>Calendar features</td></tr>
+</table>
+<p><strong>How the data were used.</strong> Trips were cleaned (removed: no start station, under 1 minute, over 24 hours; 99.8% kept) and counted per station per hour, <em>including hours with zero pickups</em>. That gives <strong>12.9 million station-hours</strong>, 64% of them zeros. A station counts as active on a day if it had a pickup within three days; 35 stations are seasonal and disappear each winter. Each row gets features available at midnight: the same hour yesterday and last week, 4-week and 28-day averages, yesterday's station and system totals, the day-ahead forecast (temperature, rain, snow, wind, cloud), calendar flags, location, capacity and number of nearby stations.</p>
+<div class="note"><strong>Checked against official figures:</strong> the files contain 4,751,790 trips for 2024 vs 4,734,042 published by Bluebikes (+0.37%), and 553,638 dock-to-dock trips for September 2026 vs 551,735 reported by the U.S. Bureau of Transportation Statistics (+0.34%). Baselines were recomputed by hand from the raw files for one station-hour and matched exactly (<a href="https://github.com/">details</a>).</div>
+<p><strong>Splits, by time.</strong> Train: 20 Jan 2024 – 31 Mar 2026 (9.8M rows). Validation: Apr – Jun 2026 (1.3M rows), used for all tuning. Test: Jul – Oct 2026 (1.8M rows), evaluated <em>once</em>, after the chosen settings were frozen and committed. A random split would let the model "predict" an hour using its neighbours, which flatters it.</p>
+
+<h2 id="models">4. Models and why</h2>
+<table>
+<tr><th>Model</th><th>Why it is here</th><th>Tradeoffs</th></tr>
+<tr><td><strong>Baseline: same hour last week</strong> (non-AI)</td><td>What an operator could do with no model at all</td><td>Free and transparent; copies last week's noise and misses weather and holidays</td></tr>
+<tr><td><strong>Baseline: station × hour × weekday average</strong> (non-AI)</td><td>The "usual" demand from all past data</td><td>Stable; blind to season, weather and growth</td></tr>
+<tr><td><strong>Poisson regression</strong></td><td>Simplest ML reference: linear, interpretable, never predicts negative pickups</td><td>Cannot capture interactions (rain × weekend × station) unless written in by hand</td></tr>
+<tr><td><strong>LightGBM</strong> (gradient-boosted trees)</td><td>Main model: strong on tabular data, learns interactions, handles missing values</td><td>Less transparent than a regression (explained below with feature importance)</td></tr>
+<tr><td><strong>Neural network</strong> (PyTorch, station embeddings)</td><td>Tests whether a more complex model helps: each station learns a small vector so similar stations share patterns</td><td>Slower, more settings to tune, harder to explain</td></tr>
+</table>
+<p>All models use a Poisson loss, because pickups are non-negative counts. Every model got the <strong>same tuning budget</strong> (12 settings on the same 2-million-row sample, scored on validation), so none wins just by getting more attention. LightGBM and the network were then trained with 3 random seeds to show how much results move by chance. Stations that did not exist during training still get predictions: the models also see location, capacity and nearby stations, and the network learns an "unknown station" vector.</p>
+
+<h2 id="evaluation">5. How performance was measured</h2>
+<ul>
+<li><strong>Mean absolute error (MAE)</strong>: how many pickups per station-hour the prediction is off by. Easy to read, but flattered by the many quiet hours (predicting 0 everywhere already scores well), the same trap as 98% accuracy on fraud.</li>
+<li><strong>Poisson deviance</strong>: the standard error measure for counts.</li>
+<li><strong>Out-of-sample R² against each baseline</strong>: the share of the baseline's squared error the model removes (0 = no better than the baseline).</li>
+<li><strong>95% bootstrap confidence intervals</strong> on the difference from each baseline, resampling whole days, to show whether a gain is real or noise.</li>
+<li><strong>Results by station group and at peak hours</strong>, with groups defined from training data <em>before</em> seeing results: busy (top 10% of stations), medium, quiet (bottom 50%), weekday peaks (7–10 am, 4–7 pm), new stations.</li>
+<li><strong>Decision metric</strong>: each day, of the 50 busiest station-hours, how many did the model rank in its own top 50?</li>
+<li><strong>Winter check</strong>: the main test has no winter, so each month from Nov 2025 to Jun 2026 was also predicted by models trained only on data before that month.</li>
+</ul>
+
+<!--RESULTS-->
+
+<h2 id="limitations">8. Limitations</h2>
+<ul>
+<li><strong>Pickups are not demand.</strong> When a station is empty, nobody can take a bike, so the data record 0 even if people wanted one. The model learns trips <em>taken</em>, not trips <em>wanted</em>, and the test labels are censored the same way, so the error at busy stations is understated. More data cannot fix a mismeasured outcome; station-availability history would be needed.</li>
+<li><strong>Prediction, not causation.</strong> The model says where bikes will be needed; it says nothing about whether moving bikes increases ridership.</li>
+<li><strong>Seasonal coverage.</strong> The main test (Jul–Oct) has no winter; the rolling monthly check covers Nov–Jun with smaller models.</li>
+<li><strong>One weather point and one city.</strong> City-wide weather misses local showers; results may not transfer to other cities or to future fleet and pricing changes.</li>
+<li><strong>Daylight saving.</strong> Trip times carry no time-zone offset, so the repeated autumn hour is merged.</li>
+</ul>
+
+<h2>Reproducibility</h2>
+<p>All code, exact package versions, commands, seeds and run times are in the repository README; every judgment call is logged in <code>DECISIONS.md</code>; 27 automated tests check the data handling, the day-ahead rule (no feature uses the target day) and the models' handling of unexpected inputs.</p>
+
+</main>
+</body>
+</html>

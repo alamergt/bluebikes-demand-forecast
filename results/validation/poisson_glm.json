@@ -1,0 +1,1 @@
+{"model": "poisson_glm", "params": {"alpha": 2.8522974799058312e-05, "max_iter": 1000}, "fit_seconds": 117.5, "predict_seconds_val": 3.24, "stopping_point": 524, "val_mae": 0.7310067037945893, "val_deviance": 1.0428394520685762, "pred_over_actual": 0.9988332852575624, "curves": {}}
