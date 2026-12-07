@@ -41,7 +41,7 @@
 
 <h1>Tomorrow's bikes: predicting demand at every Bluebikes station, a day ahead</h1>
 <p class="lede">Every night, a bikeshare operator decides where to send rebalancing trucks. This project predicts, at midnight, how many bikes will be picked up at each of Boston's ~600 Bluebikes stations in every hour of the next day, and tests honestly whether machine learning beats the simple rules an operator could use instead.</p>
-<p class="meta">15.561 HW4 · Data: 13.4 million Bluebikes trips, Jan 2024 – Oct 2026 · Code: <a href="https://github.com/">GitHub repository</a> (link added on publication)</p>
+<p class="meta">15.561 HW4 · Data: 13.4 million Bluebikes trips, Jan 2024 – Oct 2026 · Code: <a href="https://github.com/alamergt/bluebikes-demand-forecast">GitHub repository</a></p>
 <nav><a href="#problem">Problem</a><a href="#why-ml">Why ML</a><a href="#data">Data</a><a href="#models">Models</a><a href="#evaluation">Evaluation</a><a href="#results">Results</a><a href="#failures">Where it fails</a><a href="#limitations">Limitations</a></nav>
 
 <div class="tiles">
@@ -72,7 +72,7 @@
 <tr><td>Holidays; MIT and Harvard term dates</td><td><code>holidays</code> package; MIT and Harvard registrars</td><td>Calendar features</td></tr>
 </table>
 <p><strong>How the data were used.</strong> Trips were cleaned (removed: no start station, under 1 minute, over 24 hours; 99.8% kept) and counted per station per hour, <em>including hours with zero pickups</em>. That gives <strong>12.9 million station-hours</strong>, 64% of them zeros. A station counts as active on a day if it had a pickup within three days; 35 stations are seasonal and disappear each winter. Each row gets features available at midnight: the same hour yesterday and last week, 4-week and 28-day averages, yesterday's station and system totals, the day-ahead forecast (temperature, rain, snow, wind, cloud), calendar flags, location, capacity and number of nearby stations.</p>
-<div class="note"><strong>Checked against official figures:</strong> the files contain 4,751,790 trips for 2024 vs 4,734,042 published by Bluebikes (+0.37%), and 553,638 dock-to-dock trips for September 2026 vs 551,735 reported by the U.S. Bureau of Transportation Statistics (+0.34%). Baselines were recomputed by hand from the raw files for one station-hour and matched exactly (<a href="https://github.com/">details</a>).</div>
+<div class="note"><strong>Checked against official figures:</strong> the files contain 4,751,790 trips for 2024 vs 4,734,042 published by Bluebikes (+0.37%), and 553,638 dock-to-dock trips for September 2026 vs 551,735 reported by the U.S. Bureau of Transportation Statistics (+0.34%). Baselines were recomputed by hand from the raw files for one station-hour and matched exactly (<a href="https://github.com/alamergt/bluebikes-demand-forecast/blob/main/results/checks.md">details</a>).</div>
 <p><strong>Splits, by time.</strong> Train: 20 Jan 2024 – 31 Mar 2026 (9.8M rows). Validation: Apr – Jun 2026 (1.3M rows), used for all tuning. Test: Jul – Oct 2026 (1.8M rows), evaluated <em>once</em>, after the chosen settings were frozen and committed. A random split would let the model "predict" an hour using its neighbours, which flatters it.</p>
 
 <h2 id="models">4. Models and why</h2>

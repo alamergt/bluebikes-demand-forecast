@@ -2,7 +2,7 @@
 
 Predicting, at midnight, how many bikes will be picked up at every Bluebikes station in every hour of the next day, so the operator can plan rebalancing trucks. Three ML models (Poisson regression, LightGBM, a PyTorch neural network) are compared with two non-AI baselines on 13.4 million real trips (Jan 2024 – Oct 2026).
 
-- **Webpage:** `docs/index.html` (GitHub Pages)
+- **Webpage:** <https://alamergt.github.io/bluebikes-demand-forecast/> (source: `docs/index.html`)
 - **Plan:** [`plan.md`](plan.md) · **Every judgment call:** [`DECISIONS.md`](DECISIONS.md) · **Verification checks:** [`results/checks.md`](results/checks.md)
 - **Results:** [`results/test/summary.md`](results/test/summary.md) (test, Jul–Oct 2026) · [`results/val/summary.md`](results/val/summary.md) (validation, Apr–Jun 2026)
 
