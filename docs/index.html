@@ -55,11 +55,11 @@
 <h2 id="problem">1. The problem and the decision</h2>
 <p><strong>Who decides:</strong> the Bluebikes operator, planning tomorrow's rebalancing trucks and dock space. Stations that run empty lose riders; stations that fill up block returns.</p>
 <p><strong>What is predicted:</strong> at midnight before day <em>D</em>, the expected number of pickups (bikes taken) at every station for every hour of <em>D</em>. That is ~14,000 numbers per night. Pickups show where bikes will be needed; drop-offs, which show where docks will be needed, are not modeled (see limitations).</p>
-<p><strong>The day-ahead rule:</strong> the model may only use what the operator actually knows at midnight: pickups up to the previous day, the weather <em>forecast</em> issued the day before, the calendar and station attributes. Same-day counts and actual weather are off limits; using them would make the model look better than it could ever be in practice.</p>
+<p><strong>The day-ahead rule:</strong> the model may only use what the operator actually knows at midnight: pickups up to the previous day, the weather <em>forecast</em> issued the day before, the calendar and station attributes. Same-day counts and actual weather are off limits; using them would make the model look better than it could ever be in practice. A review after the test found a few small exceptions to this rule (listed under limitations); removing the affected rows does not change the results.</p>
 
 <h2 id="why-ml">2. Why this is an ML problem, and whether it needs one</h2>
 <p><strong>It is a prediction problem, not a causal one.</strong> The operator's payoff comes from <em>knowing</em> tomorrow's demand (like deciding whether to take an umbrella), not from <em>changing</em> it (like hiring a rain dancer). Whether moving bikes <em>causes</em> more ridership would need an experiment; this model does not answer that.</p>
-<p><strong>Can it be done without AI?</strong> Yes, partly. An operator can plan with rules: "same as the same hour last week" or "the station's usual average for this hour and weekday". These are the two non-AI baselines below, and they are reasonable.</p>
+<p><strong>Can it be done without AI?</strong> Yes, partly. An operator can plan with rules: "same as the same hour last week" or "the station's usual average for this hour and weekday". A third rule, the average of the last four weeks, was added later (see results). These non-AI baselines are reasonable, and the question is whether ML beats the best of them.</p>
 <p><strong>Why ML could do better:</strong> demand depends on factors that <em>interact</em>. Rain hurts weekend leisure trips more than weekday commutes; a station near MIT empties at 9 am during the semester but not in August; a warm day in March behaves differently from one in July; ridership grows year over year. Writing a rule for every combination, at 600 stations, is not feasible. Nobody can write those rules down, which is the course's test for when ML is appropriate.</p>
 
 <h2 id="data">3. Data</h2>
@@ -71,7 +71,7 @@
 <tr><td>Observed weather</td><td><a href="https://open-meteo.com/en/docs/historical-weather-api">Open-Meteo historical archive</a></td><td>"Perfect forecast" comparison only</td></tr>
 <tr><td>Holidays; MIT and Harvard term dates</td><td><code>holidays</code> package; MIT and Harvard registrars</td><td>Calendar features</td></tr>
 </table>
-<p><strong>How the data were used.</strong> Trips were cleaned (removed: no start station, under 1 minute, over 24 hours; 99.8% kept) and counted per station per hour, <em>including hours with zero pickups</em>. That gives <strong>12.9 million station-hours</strong>, 64% of them zeros. A station counts as active on a day if it had a pickup within three days; 35 stations are seasonal and disappear each winter. Each row gets features available at midnight: the same hour yesterday and last week, 4-week and 28-day averages, yesterday's station and system totals, the day-ahead forecast (temperature, rain, snow, wind, cloud), calendar flags, location, capacity and number of nearby stations.</p>
+<p><strong>How the data were used.</strong> Trips were cleaned (removed: no start station, under 1 minute, over 24 hours; 99.8% kept) and counted per station per hour, <em>including hours with zero pickups</em>. That gives <strong>12.9 million station-hours</strong>, 64% of them zeros. A station counts as active on a day if it had a pickup within three days before or after it; 35 stations are seasonal and disappear each winter. (The "after" part uses future trips, a small look-ahead discussed under limitations.) Each row gets features known at midnight: the same hour yesterday and last week, 4-week and 28-day averages, yesterday's station and system totals, the day-ahead forecast (temperature, rain, snow, wind, cloud), calendar flags, location, capacity and number of nearby stations.</p>
 <div class="note"><strong>Checked against official figures:</strong> the files contain 4,751,790 trips for 2024 vs 4,734,042 published by Bluebikes (+0.37%), and 553,638 dock-to-dock trips for September 2026 vs 551,735 reported by the U.S. Bureau of Transportation Statistics (+0.34%). Baselines were recomputed by hand from the raw files for one station-hour and matched exactly (<a href="https://github.com/alamergt/bluebikes-demand-forecast/blob/main/results/checks.md">details</a>).</div>
 <p><strong>Splits, by time.</strong> Train: 20 Jan 2024 – 31 Mar 2026 (9.8M rows). Validation: Apr – Jun 2026 (1.3M rows), used for all tuning. Test: Jul – Oct 2026 (1.8M rows), evaluated <em>once</em>, after the chosen settings were frozen and committed. A random split would let the model "predict" an hour using its neighbours, which flatters it.</p>
 
@@ -80,6 +80,7 @@
 <tr><th>Model</th><th>Why it is here</th><th>Tradeoffs</th></tr>
 <tr><td><strong>Baseline: same hour last week</strong> (non-AI)</td><td>What an operator could do with no model at all</td><td>Free and transparent; copies last week's noise and misses weather and holidays</td></tr>
 <tr><td><strong>Baseline: station × hour × weekday average</strong> (non-AI)</td><td>The "usual" demand from all past data</td><td>Stable; blind to season, weather and growth</td></tr>
+<tr><td><strong>Baseline: last-4-weeks average</strong> (non-AI; added after the test, exploratory)</td><td>The same average over only the 4 weeks before the target day</td><td>Follows the season; noisier, still blind to weather and events</td></tr>
 <tr><td><strong>Poisson regression</strong></td><td>Simplest ML reference: linear, interpretable, never predicts negative pickups</td><td>Cannot capture interactions (rain × weekend × station) unless written in by hand</td></tr>
 <tr><td><strong>LightGBM</strong> (gradient-boosted trees)</td><td>Main model: strong on tabular data, learns interactions, handles missing values</td><td>Less transparent than a regression (explained below with feature importance)</td></tr>
 <tr><td><strong>Neural network</strong> (PyTorch, station embeddings)</td><td>Tests whether a more complex model helps: each station learns a small vector so similar stations share patterns</td><td>Slower, more settings to tune, harder to explain</td></tr>
@@ -108,7 +109,7 @@
 <tr><td>Neural network</td><td class="n">0.799 ± 0.007</td><td class="n">1.055 ± 0.006</td><td class="n">0.218</td><td class="n">55.2%</td><td class="n">1.02</td></tr>
 <tr class="best"><td>LightGBM</td><td class="n">0.787 ± 0.000</td><td class="n">1.036 ± 0.000</td><td class="n">0.237</td><td class="n">55.2%</td><td class="n">0.99</td></tr>
 </table>
-<p class="meta">*Added after the test was opened: a sanity check showed the all-period average predicts only 76% of the summer total because it averages in winters. A recent-weeks average is what an operator would more likely use. Adding a harder baseline after the fact can only make the models look worse.</p>
+<p class="meta">*Exploratory: the four-week historical average was introduced as a comparison after the initial test evaluation revealed seasonal bias in the all-period historical average (it predicts only 76% of the summer total because it averages in winters). No model parameters, features or selection criteria were subsequently changed.</p>
 
 <h3>Is the gain real?</h3>
 <p>Yes, against every baseline. The 95% bootstrap intervals (resampling whole days) on the difference never include zero:</p>
@@ -139,7 +140,7 @@
 <tr><td>LightGBM</td><td class="n">95.0%</td><td class="n">77.1%</td><td class="n">47.8%</td><td class="n">0.590</td></tr>
 <tr><td>Neural network</td><td class="n">94.9%</td><td class="n">74.8%</td><td class="n">49.8%</td><td class="n">0.598</td></tr>
 </table>
-<p>The usual average is cautious: its alarms are usually right (80%), but it misses 70% of busy hours because it averages in quiet winters. Last week's count catches more but half its alarms are false. The ML models give the best balance (about three in four alarms right, half of busy hours caught), with the network slightly ahead on F1. Every method still misses about half the busy hours: which hour will spike is partly luck that no one knows the night before.</p>
+<p>The usual average is cautious: its alarms are usually right (80%), but it misses 70% of busy hours because it averages in quiet winters. Last week's count catches more but half its alarms are false. The ML models give the best balance (about three in four alarms right, half of busy hours caught), with the network slightly ahead on F1. Every method still misses about half the busy hours: with the information available the night before, which hour will spike is hard to tell (see "Learning error or irreducible error?" below).</p>
 
 <h3>Which model, and was the complexity worth it?</h3>
 <ul>
@@ -147,7 +148,7 @@
 <li><strong>Poisson regression</strong> already captures much of the gain in deviance, but less in MAE: the interactions (rain × weekend × station) are what the trees add.</li>
 <li><strong>Cost:</strong> on a laptop, fitting takes ~90 s (regression), ~60 s (network) and ~220 s (LightGBM) on 2M rows; predicting the whole 4-month test takes 5 s, 4 s and 114 s, so one night's 14,000 predictions take about a second. Model files: 10 KB, 0.2 MB and 13 MB. All are cheap enough to run nightly.</li>
 </ul>
-<figure><img src="figures/feature_importance.png" alt="Horizontal bar chart of LightGBM feature importance"><figcaption>What LightGBM relies on: recent history at the same hour dominates (the 28-day and 4-week averages hold 73% of the gain). Weather, season and calendar add smaller corrections, which matter most on unusual days.</figcaption></figure>
+<figure><img src="figures/feature_importance.png" alt="Horizontal bar chart of LightGBM feature importance"><figcaption>What LightGBM relies on, measured by its internal split gain: recent history at the same hour dominates (the 28-day and 4-week averages account for 73% of the total gain). This describes how the trees split, not how much accuracy each feature adds: it is not 73% of the improvement over the baseline, and it does not show cause and effect. Measuring a feature's contribution would need an ablation (refitting without it), which was not run.</figcaption></figure>
 <figure><img src="figures/example_station_week.png" alt="Line chart of actual vs predicted hourly pickups at MIT for one week"><figcaption>One week at the busiest year-round station (MIT at Mass Ave / Amherst St). The model, predicting each day the night before, tracks the commute peaks; it smooths the hour-to-hour noise it cannot know in advance.</figcaption></figure>
 
 <h3>Winter check (rolling months)</h3>
@@ -179,6 +180,21 @@
 </table>
 <p>The share of any hour, weekday, month or station differs from the full data by at most 0.06 percentage points, and each station's average demand in the sample correlates 0.999 with the full data. The tuning sample (from the training period) matches just as closely (<a href="https://github.com/alamergt/bluebikes-demand-forecast/blob/main/results/sample_check.md">full check</a>).</p>
 
+<h3>Learning error or irreducible error?</h3>
+<p>In class, prediction error was split into <strong>learning error</strong> (the model has not yet learned everything the data could teach) and <strong>irreducible error</strong> (randomness that no model could predict from the available information). This project gives evidence on both, but does not measure either exactly:</p>
+<table>
+<tr><th>Observation</th><th>What it suggests</th></tr>
+<tr><td>More training rows help, but less and less (learning curve)</td><td>Some learning error remains, and more <em>rows</em> would remove only a little of it</td></tr>
+<tr><td>July 4 and other events are missed</td><td>More informative <em>features</em> (event calendars) could make these hours more predictable</td></tr>
+<tr><td>Perfect weather improves MAE only from 0.787 to 0.780, but forecast misses cause the worst daily errors</td><td>Weather uncertainty at midnight is a real limit of the information, not of the model</td></tr>
+<tr><td>Similar conditions produce different pickup counts</td><td>Possibly irreducible given these features, but other information might explain part of it</td></tr>
+<tr><td>Empty stations record zero pickups</td><td>A measurement (censoring) problem: the label itself is wrong, which neither more data nor a better model fixes</td></tr>
+</table>
+<p>Diminishing returns from more observations do <strong>not</strong> prove that the remaining error is irreducible: better features (event schedules, historical station availability, better local weather) could still reduce it.</p>
+
+<h3>What would the gain mean for the operator?</h3>
+<p>This was <strong>not measured</strong>. The project shows better forecasts, not fewer empty stations or lower costs. The closest evidence is that the model ranks the day's 50 busiest station-hours better (55% vs 50–51%) and gives fewer false alarms for busy hours at a similar catch rate. Turning that into an operational benefit would need station-availability data (when stations were actually empty or full), the truck routes and their costs, and ideally a trial comparing plans made with and without the model.</p>
+
 <h2 id="failures">7. Where it still fails</h2>
 <ul>
 <li><strong>Busy leisure days.</strong> The worst days are sunny Saturdays (12 Sep, 19 Sep, 11 Jul) with 20,000–24,000 trips: leisure riding is less regular than commuting.</li>
@@ -196,15 +212,17 @@
 <li>Impossible trips (no station, under a minute, over a day, bad timestamps) are removed and counted.</li>
 <li>Models refuse inputs with missing weather or calendar values, negative counts or impossible hours, and accept missing history (new or seasonal stations).</li>
 <li>A station never seen in training still gets a prediction (nearest station, location features, or a learned "unknown station" vector).</li>
-<li>The test evaluation refuses to run until the chosen settings are committed. 28 automated tests cover these cases and check that no feature uses information from the day being predicted.</li>
+<li>The test evaluation refuses to run until the chosen settings are committed. 29 automated tests cover these cases and check that no history feature uses pickups from the day being predicted.</li>
 </ul>
 
 
 <h2 id="limitations">8. Limitations</h2>
 <ul>
 <li><strong>Pickups only, not drop-offs.</strong> The model predicts bikes taken, which shows where stations may run empty. A full rebalancing plan also needs drop-offs: a station's net change (pickups − drop-offs) decides whether it runs out of bikes or out of docks. Drop-offs are in the same trip records and could be predicted with the same pipeline.</li>
+<li><strong>Small look-aheads in the data (found after the test).</strong> (1) A station counts as active if it had a pickup within 3 days <em>before or after</em> a day, so just before a station starts, its rows and history features hint that it is about to start. This affects 0.63% of test station-hours (0.03% of pickups); removing them changes LightGBM's gain over the average baseline from 6.0% to 5.9% (<a href="https://github.com/alamergt/bluebikes-demand-forecast/blob/main/results/leak_check.md">check</a>). (2) Dock capacity comes from the December 2026 station feed, not historical records. (3) The count of nearby stations includes stations that opened later. (4) Station locations are averaged over all trips, including later ones. (5) Trips over 24 hours are removed using a duration not known at midnight (0.07% of trips). Each is small, but together they mean the features were not <em>strictly</em> all available at midnight. Historical station records would remove them.</li>
 <li><strong>Pickups are not demand.</strong> When a station is empty, nobody can take a bike, so the data record 0 even if people wanted one. The model learns trips <em>taken</em>, not trips <em>wanted</em>, and the test labels are censored the same way, so the error at busy stations is understated. More data cannot fix a mismeasured outcome; station-availability history would be needed.</li>
-<li><strong>Prediction, not causation.</strong> The model says where bikes will be needed; it says nothing about whether moving bikes increases ridership.</li>
+<li><strong>Prediction, not causation.</strong> The model says where bikes will be needed; it says nothing about whether moving bikes increases ridership. And the past is not neutral: Bluebikes' own rebalancing decided which stations had bikes, so the model learns pickups <em>under the current rebalancing practice</em>. If the operator changed its practice based on the model, pickups would change too.</li>
+<li><strong>Better forecasts, not proven savings.</strong> The project measures forecast accuracy only; it does not show fewer empty stations, lower costs or more riders.</li>
 <li><strong>Seasonal coverage.</strong> The main test (Jul–Oct) has no winter; the rolling monthly check covers Nov–Jun (the network only Jan–Feb).</li>
 <li><strong>Training on samples.</strong> Every model was fitted on 2M rows rather than the full 9.8–11.1M (laptop memory and time); the samples match the full data closely, and the learning curve suggests a small further gain from more data (estimated, since no full-data fit was run).</li>
 <li><strong>One weather point and one city.</strong> City-wide weather misses local showers; results may not transfer to other cities or to future fleet and pricing changes.</li>
@@ -212,7 +230,7 @@
 </ul>
 
 <h2>Reproducibility</h2>
-<p>All code, exact package versions, commands, seeds and run times are in the repository README; every judgment call is logged in <code>DECISIONS.md</code>; 28 automated tests check the data handling, the day-ahead rule (no feature uses the target day) and the models' handling of unexpected inputs.</p>
+<p>All code, exact package versions, commands, seeds and run times are in the repository README; every judgment call is logged in <code>DECISIONS.md</code>; 29 automated tests check the data handling, the day-ahead rule for history features (no lag uses the target day) and the models' handling of unexpected inputs.</p>
 
 </main>
 </body>

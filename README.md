@@ -1,6 +1,6 @@
 # Day-ahead Bluebikes station demand
 
-Predicting, at midnight, how many bikes will be picked up at every Bluebikes station in every hour of the next day, so the operator can plan rebalancing trucks. Three ML models (Poisson regression, LightGBM, a PyTorch neural network) are compared with two non-AI baselines on 13.4 million real trips (Jan 2024 – Oct 2026).
+Predicting, at midnight, how many bikes will be picked up at every Bluebikes station in every hour of the next day, so the operator can plan rebalancing trucks. Three ML models (Poisson regression, LightGBM, a PyTorch neural network) are compared with three non-AI baselines on 13.4 million real trips (Jan 2024 – Oct 2026). Every model is fitted on a 2-million-row random sample of the training data (see `DECISIONS.md` D24, D31).
 
 - **Webpage:** <https://alamergt.github.io/bluebikes-demand-forecast/> (source: `docs/index.html`)
 - **Plan:** [`plan.md`](plan.md) · **Every judgment call:** [`DECISIONS.md`](DECISIONS.md) · **Verification checks:** [`results/checks.md`](results/checks.md)
@@ -14,7 +14,7 @@ Requirements: Windows/macOS/Linux, ~8 GB RAM, ~4 GB free disk, internet access, 
 uv sync                                            # exact package versions from uv.lock
 
 # 1. Data (~3 min download, ~700 MB)
-uv run python -m src.download_data                 # trips, station feed, weather (forecast + observed)
+uv run python -m src.download_data                 # trips, station feed snapshot, weather (forecast + observed)
 uv run python -m src.aggregate_trips               # trips -> pickups per station-hour (~1 min)
 uv run python -m src.build_dataset                 # features, day-ahead rule (~1 min)
 uv run python -m src.check_baselines               # Check 2: baselines vs independent raw recount
@@ -26,7 +26,7 @@ uv run python -m src.tune lightgbm
 uv run python -m src.tune poisson_glm
 uv run python -m src.tune neural_net
 
-# 3. Full-data fits on the training period, scored on validation
+# 3. Refit the chosen settings on the 2M-row training sample, scored on validation
 uv run python -m src.train_final validate poisson_glm
 uv run python -m src.train_final validate lightgbm
 uv run python -m src.train_final validate neural_net
@@ -45,6 +45,7 @@ uv run python -m src.evaluate test
 uv run python -m src.learning_curve 500000 1000000 2000000 3500000
 uv run python -m src.sample_check                   # do the 2M-row samples match the full data?
 uv run python -m src.busy_hours                     # busy-hour confusion matrix (added after the test)
+uv run python -m src.leak_check                     # look-ahead sensitivity check (D33)
 uv run python -m src.figures                        # results/figures + docs/figures
 ```
 
@@ -55,7 +56,7 @@ All randomness is seeded (sampling seed 0; model seeds 0, 1, 2). Run times are i
 | Data | Source | Used for |
 |---|---|---|
 | Bluebikes trip history, 34 monthly files | <https://s3.amazonaws.com/hubway-data/index.html> ([Bluebikes system data](https://bluebikes.com/system-data)) | Label: pickups per station per hour |
-| Bluebikes station information (GBFS) | <https://gbfs.bluebikes.com/gbfs/en/station_information.json> | Dock capacity |
+| Bluebikes station information (GBFS) | <https://gbfs.bluebikes.com/gbfs/en/station_information.json>; the copy used (2026-12-06) is in `data/snapshots/` and used by default | Dock capacity |
 | Day-ahead weather forecasts | [Open-Meteo Previous Runs API](https://open-meteo.com/en/docs/previous-runs-api) (`*_previous_day1`) | Model inputs |
 | Observed weather | [Open-Meteo Historical Weather API](https://open-meteo.com/en/docs/historical-weather-api) | "Perfect forecast" comparison only |
 | Holidays | [`holidays`](https://pypi.org/project/holidays/) (US + Massachusetts) | Calendar features |
@@ -68,7 +69,8 @@ Bluebikes data is provided under the [Bluebikes data license agreement](https://
 ```
 src/            pipeline code (one module per step)
 tests/          pytest: unit tests, day-ahead leakage tests, integration test
-results/        metrics, check reports, figures (data/ is not committed; rebuild with step 1)
+results/        metrics, check reports, figures
+data/snapshots/ the station feed used for the results (other data is not committed; rebuild with step 1)
 docs/           webpage (GitHub Pages)
 plan.md, DECISIONS.md, CLAUDE.md
 ```

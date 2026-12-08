@@ -1,6 +1,6 @@
 """Step 1: download raw data (trips, station info, weather).
 
-Usage:  uv run python -m src.download_data
+Usage:  uv run python -m src.download_data [--live-stations]
 Files already downloaded with the right size are skipped, so the script can be rerun safely.
 """
 from __future__ import annotations
@@ -9,6 +9,7 @@ import json
 import re
 import sys
 import time
+from pathlib import Path
 
 import requests
 
@@ -90,11 +91,22 @@ def download_trips() -> None:
     print(f"Trips: {len(months())} monthly files, {total / 1e6:.0f} MB")
 
 
-def download_stations() -> None:
+SNAPSHOT = Path(__file__).resolve().parents[1] / "data" / "snapshots" / "station_information_2026-12-06.json"
+
+
+def download_stations(live: bool = False) -> None:
+    """Station feed. By default uses the committed snapshot taken on 2026-12-06 (the one the
+    published results were built with), so reruns reproduce the same station features.
+    With --live-stations, fetches today's feed instead (results may then differ slightly)."""
     STATIONS_RAW.mkdir(parents=True, exist_ok=True)
-    data = get(GBFS_STATIONS).json()
+    if live:
+        data = get(GBFS_STATIONS).json()
+        source = "the live feed"
+    else:
+        data = json.loads(SNAPSHOT.read_text(encoding="utf-8"))
+        source = f"snapshot {SNAPSHOT.name}"
     (STATIONS_RAW / "station_information.json").write_text(json.dumps(data))
-    print(f"Stations: {len(data['data']['stations'])} in the live feed")
+    print(f"Stations: {len(data['data']['stations'])} from {source}")
 
 
 def download_weather() -> None:
@@ -114,7 +126,7 @@ def download_weather() -> None:
 
 def main() -> int:
     print("Downloading trips"); download_trips()
-    print("Downloading stations"); download_stations()
+    print("Downloading stations"); download_stations(live="--live-stations" in sys.argv)
     print("Downloading weather"); download_weather()
     return 0
 
