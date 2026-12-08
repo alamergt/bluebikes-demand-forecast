@@ -43,6 +43,8 @@ uv run python -m src.rolling neural_net --months 2026-01 2026-02
 uv run python -m src.rolling poisson_glm
 uv run python -m src.evaluate test
 uv run python -m src.learning_curve 500000 1000000 2000000 3500000
+uv run python -m src.sample_check                   # do the 2M-row samples match the full data?
+uv run python -m src.busy_hours                     # busy-hour confusion matrix (added after the test)
 uv run python -m src.figures                        # results/figures + docs/figures
 ```
 

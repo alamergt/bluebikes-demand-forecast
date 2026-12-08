@@ -54,7 +54,7 @@
 
 <h2 id="problem">1. The problem and the decision</h2>
 <p><strong>Who decides:</strong> the Bluebikes operator, planning tomorrow's rebalancing trucks and dock space. Stations that run empty lose riders; stations that fill up block returns.</p>
-<p><strong>What is predicted:</strong> at midnight before day <em>D</em>, the expected number of pickups at every station for every hour of <em>D</em>. That is ~14,000 numbers per night.</p>
+<p><strong>What is predicted:</strong> at midnight before day <em>D</em>, the expected number of pickups (bikes taken) at every station for every hour of <em>D</em>. That is ~14,000 numbers per night. Pickups show where bikes will be needed; drop-offs, which show where docks will be needed, are not modeled (see limitations).</p>
 <p><strong>The day-ahead rule:</strong> the model may only use what the operator actually knows at midnight: pickups up to the previous day, the weather <em>forecast</em> issued the day before, the calendar and station attributes. Same-day counts and actual weather are off limits; using them would make the model look better than it could ever be in practice.</p>
 
 <h2 id="why-ml">2. Why this is an ML problem, and whether it needs one</h2>
@@ -121,6 +121,26 @@
 <p><strong>But the gain is modest in absolute terms:</strong> about 0.05 bikes per station-hour on average. It is larger where it matters for trucks: at the busiest 10% of stations the error falls from 2.12 to 1.86 pickups per hour (−12%), and at weekday peaks from 1.36 to 1.21 (−11%). On the daily list of the 50 busiest station-hours, LightGBM ranks 55% correctly vs 50–51% for the baselines.</p>
 <figure><img src="figures/mae_by_group_test.png" alt="Grouped bar chart of mean absolute error by station group for three baselines and three models"><figcaption>Error by pre-registered group. ML helps most at busy stations, at peak hours and for new stations; at quiet stations the simple average is as good or slightly better (0.373 vs 0.385).</figcaption></figure>
 
+<h3>A yes/no view: will a station be busy this hour?</h3>
+<p class="meta">Added after the test was opened, as a second view of the same saved predictions; nothing was refitted, and the main comparison above is unchanged.</p>
+<p>Turning the forecasts into a yes/no alarm ("5 or more pickups this hour?") shows the class-imbalance trap from class. Only <strong>7.6%</strong> of test station-hours are busy, so a rule that <strong>always says "quiet"</strong> is <strong>92.4% accurate</strong> and never finds a single busy hour. Accuracy is the wrong yardstick; precision (when it raises an alarm, is it right?) and recall (how many busy hours does it catch?) are what matter.</p>
+<table>
+<tr><th>LightGBM</th><th class="n">Actually busy</th><th class="n">Actually quiet</th></tr>
+<tr><td>Predicted busy</td><td class="n"><strong>65,685</strong> correct alarms</td><td class="n">19,537 false alarms</td></tr>
+<tr><td>Predicted quiet</td><td class="n">71,857 missed busy hours</td><td class="n"><strong>1,657,417</strong> correctly quiet</td></tr>
+</table>
+<table>
+<tr><th>Method</th><th class="n">Accuracy</th><th class="n">Precision</th><th class="n">Recall</th><th class="n">F1</th></tr>
+<tr><td>Always say "quiet"</td><td class="n">92.4%</td><td class="n">—</td><td class="n">0.0%</td><td class="n">0.000</td></tr>
+<tr><td>Baseline: station × hour × weekday average</td><td class="n">94.2%</td><td class="n">80.5%</td><td class="n">30.1%</td><td class="n">0.438</td></tr>
+<tr><td>Baseline: same hour last week</td><td class="n">92.6%</td><td class="n">50.9%</td><td class="n">50.9%</td><td class="n">0.509</td></tr>
+<tr><td>Baseline: last-4-weeks average</td><td class="n">94.3%</td><td class="n">67.0%</td><td class="n">48.4%</td><td class="n">0.562</td></tr>
+<tr><td>Poisson regression</td><td class="n">94.8%</td><td class="n">74.8%</td><td class="n">46.5%</td><td class="n">0.573</td></tr>
+<tr><td>LightGBM</td><td class="n">95.0%</td><td class="n">77.1%</td><td class="n">47.8%</td><td class="n">0.590</td></tr>
+<tr><td>Neural network</td><td class="n">94.9%</td><td class="n">74.8%</td><td class="n">49.8%</td><td class="n">0.598</td></tr>
+</table>
+<p>The usual average is cautious: its alarms are usually right (80%), but it misses 70% of busy hours because it averages in quiet winters. Last week's count catches more but half its alarms are false. The ML models give the best balance (about three in four alarms right, half of busy hours caught), with the network slightly ahead on F1. Every method still misses about half the busy hours: which hour will spike is partly luck that no one knows the night before.</p>
+
 <h3>Which model, and was the complexity worth it?</h3>
 <ul>
 <li><strong>LightGBM is the best and the most stable</strong> (seed spread under 0.001). <strong>The neural network is close</strong> (0.799) but varies more between seeds (± 0.007) and did not justify its extra complexity: a fancier model did not help here.</li>
@@ -145,7 +165,19 @@
 <figure><img src="figures/daily_mae_test.png" alt="Line chart of daily mean absolute error for the model and the baseline over the test period"><figcaption>Daily error. The model's error drops on the storm days, when the baseline expected a normal weekend; the hardest days for both are sunny Saturdays in July and September.</figcaption></figure>
 
 <h3>Does more data help?</h3>
-<figure><img src="figures/learning_curve.png" alt="Line chart of validation MAE against training rows for LightGBM"><figcaption>All models were trained on 2-million-row samples (equal for every model; full-data fits were too slow and memory-hungry on an 8 GB laptop). More data still helps, with shrinking returns: 2M → 3.5M rows improves validation MAE by only 0.2%, small next to the 4–6% gain over the baselines.</figcaption></figure>
+<figure><img src="figures/learning_curve.png" alt="Line chart of validation MAE against training rows for LightGBM"><figcaption>All models were trained on 2-million-row samples (equal for every model; full-data fits were too slow and memory-hungry on an 8 GB laptop). More data still helps, with shrinking returns: 2M → 3.5M rows improves validation MAE by only 0.2%. No model was fitted on the full ~10M rows, so the cost of sampling is an <em>estimate</em> from this curve: probably under 0.5%, small next to the 4–9% gain over the baselines.</figcaption></figure>
+<p><strong>Is the sample representative?</strong> The rows were drawn at random, and every 2M-row sample used for fitting matches the full period it came from:</p>
+<table>
+<tr><th>Training + validation (used for the test models)</th><th class="n">All 11.1M rows</th><th class="n">2M sample, seed 0</th><th class="n">seed 1</th><th class="n">seed 2</th></tr>
+<tr><td>Mean pickups per station-hour</td><td class="n">1.001</td><td class="n">1.002</td><td class="n">0.999</td><td class="n">1.004</td></tr>
+<tr><td>Zero hours</td><td class="n">64.71%</td><td class="n">64.69%</td><td class="n">64.72%</td><td class="n">64.68%</td></tr>
+<tr><td>Busy hours (5+ pickups)</td><td class="n">5.87%</td><td class="n">5.86%</td><td class="n">5.84%</td><td class="n">5.90%</td></tr>
+<tr><td>Stations covered</td><td class="n">624</td><td class="n">624</td><td class="n">624</td><td class="n">624</td></tr>
+<tr><td>Weekend hours</td><td class="n">28.64%</td><td class="n">28.63%</td><td class="n">28.57%</td><td class="n">28.60%</td></tr>
+<tr><td>Forecast rainy hours</td><td class="n">7.50%</td><td class="n">7.51%</td><td class="n">7.50%</td><td class="n">7.50%</td></tr>
+<tr><td>Mean forecast temperature</td><td class="n">10.48 °C</td><td class="n">10.46 °C</td><td class="n">10.48 °C</td><td class="n">10.49 °C</td></tr>
+</table>
+<p>The share of any hour, weekday, month or station differs from the full data by at most 0.06 percentage points, and each station's average demand in the sample correlates 0.999 with the full data. The tuning sample (from the training period) matches just as closely (<a href="https://github.com/alamergt/bluebikes-demand-forecast/blob/main/results/sample_check.md">full check</a>).</p>
 
 <h2 id="failures">7. Where it still fails</h2>
 <ul>
@@ -164,22 +196,23 @@
 <li>Impossible trips (no station, under a minute, over a day, bad timestamps) are removed and counted.</li>
 <li>Models refuse inputs with missing weather or calendar values, negative counts or impossible hours, and accept missing history (new or seasonal stations).</li>
 <li>A station never seen in training still gets a prediction (nearest station, location features, or a learned "unknown station" vector).</li>
-<li>The test evaluation refuses to run until the chosen settings are committed. 27 automated tests cover these cases and check that no feature uses information from the day being predicted.</li>
+<li>The test evaluation refuses to run until the chosen settings are committed. 28 automated tests cover these cases and check that no feature uses information from the day being predicted.</li>
 </ul>
 
 
 <h2 id="limitations">8. Limitations</h2>
 <ul>
+<li><strong>Pickups only, not drop-offs.</strong> The model predicts bikes taken, which shows where stations may run empty. A full rebalancing plan also needs drop-offs: a station's net change (pickups − drop-offs) decides whether it runs out of bikes or out of docks. Drop-offs are in the same trip records and could be predicted with the same pipeline.</li>
 <li><strong>Pickups are not demand.</strong> When a station is empty, nobody can take a bike, so the data record 0 even if people wanted one. The model learns trips <em>taken</em>, not trips <em>wanted</em>, and the test labels are censored the same way, so the error at busy stations is understated. More data cannot fix a mismeasured outcome; station-availability history would be needed.</li>
 <li><strong>Prediction, not causation.</strong> The model says where bikes will be needed; it says nothing about whether moving bikes increases ridership.</li>
 <li><strong>Seasonal coverage.</strong> The main test (Jul–Oct) has no winter; the rolling monthly check covers Nov–Jun (the network only Jan–Feb).</li>
-<li><strong>Training on samples.</strong> Every model was fitted on 2M rows rather than the full 9.8–11.1M (laptop memory and time); the learning curve suggests a small further gain from more data.</li>
+<li><strong>Training on samples.</strong> Every model was fitted on 2M rows rather than the full 9.8–11.1M (laptop memory and time); the samples match the full data closely, and the learning curve suggests a small further gain from more data (estimated, since no full-data fit was run).</li>
 <li><strong>One weather point and one city.</strong> City-wide weather misses local showers; results may not transfer to other cities or to future fleet and pricing changes.</li>
 <li><strong>Daylight saving.</strong> Trip times carry no time-zone offset, so the repeated autumn hour is merged.</li>
 </ul>
 
 <h2>Reproducibility</h2>
-<p>All code, exact package versions, commands, seeds and run times are in the repository README; every judgment call is logged in <code>DECISIONS.md</code>; 27 automated tests check the data handling, the day-ahead rule (no feature uses the target day) and the models' handling of unexpected inputs.</p>
+<p>All code, exact package versions, commands, seeds and run times are in the repository README; every judgment call is logged in <code>DECISIONS.md</code>; 28 automated tests check the data handling, the day-ahead rule (no feature uses the target day) and the models' handling of unexpected inputs.</p>
 
 </main>
 </body>

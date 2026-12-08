@@ -1,0 +1,93 @@
+case,kind,statistic,set,value
+Tuning / validation,summary,rows,"Training period, all rows",9792713.0
+Tuning / validation,summary,mean pickups per station-hour,"Training period, all rows",0.9993890355001724
+Tuning / validation,summary,std of pickups,"Training period, all rows",2.2743290080217435
+Tuning / validation,summary,share of zero hours (%),"Training period, all rows",65.02985434169264
+Tuning / validation,summary,"share of busy hours, 5+ pickups (%)","Training period, all rows",5.889787641075563
+Tuning / validation,summary,stations covered,"Training period, all rows",612.0
+Tuning / validation,summary,weekend share (%),"Training period, all rows",28.650293350219727
+Tuning / validation,summary,holiday share (%),"Training period, all rows",3.1250174045562744
+Tuning / validation,summary,MIT term share (%),"Training period, all rows",61.17243957519531
+Tuning / validation,summary,"forecast rainy hours, >0.1 mm (%)","Training period, all rows",7.553708558598624
+Tuning / validation,summary,mean forecast temperature (°C),"Training period, all rows",9.86418342590332
+Tuning / validation,summary,missing 1-week lag (%),"Training period, all rows",1.083142128233514
+Tuning / validation,summary,rows,2M sample (seed 0),2000000.0
+Tuning / validation,summary,mean pickups per station-hour,2M sample (seed 0),0.998277
+Tuning / validation,summary,std of pickups,2M sample (seed 0),2.2777524078070908
+Tuning / validation,summary,share of zero hours (%),2M sample (seed 0),65.06745000000001
+Tuning / validation,summary,"share of busy hours, 5+ pickups (%)",2M sample (seed 0),5.88175
+Tuning / validation,summary,stations covered,2M sample (seed 0),612.0
+Tuning / validation,summary,weekend share (%),2M sample (seed 0),28.643400192260742
+Tuning / validation,summary,holiday share (%),2M sample (seed 0),3.12814998626709
+Tuning / validation,summary,MIT term share (%),2M sample (seed 0),61.15540313720703
+Tuning / validation,summary,"forecast rainy hours, >0.1 mm (%)",2M sample (seed 0),7.56265
+Tuning / validation,summary,mean forecast temperature (°C),2M sample (seed 0),9.858874320983887
+Tuning / validation,summary,missing 1-week lag (%),2M sample (seed 0),1.08745
+Tuning / validation,gaps,largest gap in hour shares (pct points),2M sample (seed 0),0.0217823455563336
+Tuning / validation,gaps,largest gap in dow shares (pct points),2M sample (seed 0),0.026274930098532656
+Tuning / validation,gaps,largest gap in month shares (pct points),2M sample (seed 0),0.028462039467509748
+Tuning / validation,gaps,largest gap in station shares (pct points),2M sample (seed 0),0.00782631958579816
+Tuning / validation,gaps,correlation of per-station mean pickups,2M sample (seed 0),0.9996457182757191
+Test refits,summary,rows,"Training + validation, all rows",11086745.0
+Test refits,summary,mean pickups per station-hour,"Training + validation, all rows",1.001376418416767
+Test refits,summary,std of pickups,"Training + validation, all rows",2.256890391533499
+Test refits,summary,share of zero hours (%),"Training + validation, all rows",64.71085967973468
+Test refits,summary,"share of busy hours, 5+ pickups (%)","Training + validation, all rows",5.868467255267438
+Test refits,summary,stations covered,"Training + validation, all rows",624.0
+Test refits,summary,weekend share (%),"Training + validation, all rows",28.642356872558594
+Test refits,summary,holiday share (%),"Training + validation, all rows",3.1473259925842285
+Test refits,summary,MIT term share (%),"Training + validation, all rows",60.36542510986328
+Test refits,summary,"forecast rainy hours, >0.1 mm (%)","Training + validation, all rows",7.502274112013942
+Test refits,summary,mean forecast temperature (°C),"Training + validation, all rows",10.482137680053711
+Test refits,summary,missing 1-week lag (%),"Training + validation, all rows",1.037897056349722
+Test refits,summary,rows,2M sample (seed 0),2000000.0
+Test refits,summary,mean pickups per station-hour,2M sample (seed 0),1.001539
+Test refits,summary,std of pickups,2M sample (seed 0),2.253268211172163
+Test refits,summary,share of zero hours (%),2M sample (seed 0),64.69035
+Test refits,summary,"share of busy hours, 5+ pickups (%)",2M sample (seed 0),5.8564
+Test refits,summary,stations covered,2M sample (seed 0),624.0
+Test refits,summary,weekend share (%),2M sample (seed 0),28.628700256347656
+Test refits,summary,holiday share (%),2M sample (seed 0),3.148350238800049
+Test refits,summary,MIT term share (%),2M sample (seed 0),60.39979934692383
+Test refits,summary,"forecast rainy hours, >0.1 mm (%)",2M sample (seed 0),7.509499999999999
+Test refits,summary,mean forecast temperature (°C),2M sample (seed 0),10.46491813659668
+Test refits,summary,missing 1-week lag (%),2M sample (seed 0),1.0309000000000001
+Test refits,summary,rows,2M sample (seed 1),2000000.0
+Test refits,summary,mean pickups per station-hour,2M sample (seed 1),0.9986305
+Test refits,summary,std of pickups,2M sample (seed 1),2.2465085409296246
+Test refits,summary,share of zero hours (%),2M sample (seed 1),64.71755
+Test refits,summary,"share of busy hours, 5+ pickups (%)",2M sample (seed 1),5.8436
+Test refits,summary,stations covered,2M sample (seed 1),624.0
+Test refits,summary,weekend share (%),2M sample (seed 1),28.572351455688477
+Test refits,summary,holiday share (%),2M sample (seed 1),3.168649911880493
+Test refits,summary,MIT term share (%),2M sample (seed 1),60.38294982910156
+Test refits,summary,"forecast rainy hours, >0.1 mm (%)",2M sample (seed 1),7.502300000000001
+Test refits,summary,mean forecast temperature (°C),2M sample (seed 1),10.476340293884277
+Test refits,summary,missing 1-week lag (%),2M sample (seed 1),1.0286
+Test refits,summary,rows,2M sample (seed 2),2000000.0
+Test refits,summary,mean pickups per station-hour,2M sample (seed 2),1.0043785
+Test refits,summary,std of pickups,2M sample (seed 2),2.2625051002677874
+Test refits,summary,share of zero hours (%),2M sample (seed 2),64.68209999999999
+Test refits,summary,"share of busy hours, 5+ pickups (%)",2M sample (seed 2),5.8953
+Test refits,summary,stations covered,2M sample (seed 2),624.0
+Test refits,summary,weekend share (%),2M sample (seed 2),28.596500396728516
+Test refits,summary,holiday share (%),2M sample (seed 2),3.1521499156951904
+Test refits,summary,MIT term share (%),2M sample (seed 2),60.31224822998047
+Test refits,summary,"forecast rainy hours, >0.1 mm (%)",2M sample (seed 2),7.50445
+Test refits,summary,mean forecast temperature (°C),2M sample (seed 2),10.492448806762695
+Test refits,summary,missing 1-week lag (%),2M sample (seed 2),1.0386
+Test refits,gaps,largest gap in hour shares (pct points),2M sample (seed 0),0.02518951576860537
+Test refits,gaps,largest gap in dow shares (pct points),2M sample (seed 0),0.04285870868771524
+Test refits,gaps,largest gap in month shares (pct points),2M sample (seed 0),0.05588258799133494
+Test refits,gaps,largest gap in station shares (pct points),2M sample (seed 0),0.00783161067563112
+Test refits,gaps,correlation of per-station mean pickups,2M sample (seed 0),0.999669644147358
+Test refits,gaps,largest gap in hour shares (pct points),2M sample (seed 1),0.029889515768605213
+Test refits,gaps,largest gap in dow shares (pct points),2M sample (seed 1),0.06209915606429084
+Test refits,gaps,largest gap in month shares (pct points),2M sample (seed 1),0.024632724731199485
+Test refits,gaps,largest gap in station shares (pct points),2M sample (seed 1),0.009615135957397785
+Test refits,gaps,correlation of per-station mean pickups,2M sample (seed 1),0.9994200937312105
+Test refits,gaps,largest gap in hour shares (pct points),2M sample (seed 2),0.03043951576860507
+Test refits,gaps,largest gap in dow shares (pct points),2M sample (seed 2),0.05414915606428983
+Test refits,gaps,largest gap in month shares (pct points),2M sample (seed 2),0.030699341150175474
+Test refits,gaps,largest gap in station shares (pct points),2M sample (seed 2),0.009565135957397778
+Test refits,gaps,correlation of per-station mean pickups,2M sample (seed 2),0.9996021334688754

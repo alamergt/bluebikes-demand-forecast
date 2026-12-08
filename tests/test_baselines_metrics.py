@@ -72,3 +72,14 @@ def test_groups_defined_from_fit_rows_only():
     g = groups(df, df.loc[fit])
     assert g["new_stations"].tolist() == [False, False, False, False, True]
     assert g["peak"].all()    # weekday 08:00
+
+
+def test_busy_hour_confusion():
+    from src.busy_hours import confusion
+    y = np.array([0, 6, 7, 1, 5])
+    p = np.array([5.5, 6.0, 1.0, 0.0, np.nan])   # FP, TP, FN, TN, FN (missing prediction = quiet)
+    r = confusion(y, p)
+    assert (r["TP"], r["FP"], r["FN"], r["TN"]) == (1, 1, 2, 1)
+    assert r["precision"] == pytest.approx(0.5)
+    assert r["recall"] == pytest.approx(1 / 3)
+    assert r["accuracy"] == pytest.approx(0.4)
