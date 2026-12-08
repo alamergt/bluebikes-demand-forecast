@@ -48,6 +48,7 @@ uv run python -m src.busy_hours                     # busy-hour confusion matrix
 uv run python -m src.leak_check                     # look-ahead sensitivity check (D33)
 uv run python -m src.figures                        # results/figures + docs/figures
 uv run python -m src.explorer_data                  # webpage forecast explorer data (docs/data/explorer)
+uv run python -m src.chart_data                     # webpage interactive chart data (docs/data/charts.json)
 ```
 
 All randomness is seeded (sampling seed 0; model seeds 0, 1, 2). Run times are in [Run times](#run-times).

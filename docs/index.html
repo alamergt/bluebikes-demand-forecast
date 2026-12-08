@@ -100,6 +100,18 @@
   .ex-key { font-size: .8rem; color: var(--muted); }
   .ex-key .ln { display: inline-block; width: 22px; border-top: 2px solid; vertical-align: 4px; margin: 0 4px 0 10px; }
   .ex-key .ln.dash { border-top-style: dashed; }
+  .ichart { width: 100%; height: auto; display: block; font-family: inherit; }
+  .ichart .tick { font-size: 11px; fill: #526173; }
+  .ichart .lab { font-size: 12.5px; fill: #102238; }
+  .ichart .axis { font-size: 12px; fill: #102238; }
+  .ichart .val { font-size: 11px; fill: #102238; }
+  .ichart .val.strong { font-weight: 700; }
+  .ichart rect[tabindex], .ichart circle[tabindex] { cursor: pointer; }
+  .ichart-legend { font-size: .8rem; color: var(--muted); display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 6px 0 0; }
+  .ichart-legend i { display: inline-block; width: 14px; height: 10px; margin-right: 5px; vertical-align: 0; }
+  .chart-tip { position: fixed; z-index: 50; pointer-events: none; background: #102238; color: #fff; font-size: .8rem;
+               line-height: 1.45; padding: 7px 10px; border-radius: 4px; max-width: 320px; box-shadow: 0 2px 8px rgba(0,0,0,.2); }
+  .chart-tip i.dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 5px; }
   footer { border-top: 1px solid var(--line); margin-top: 60px; padding-top: 16px; }
   @media (max-width: 860px) {
     .hero .in { grid-template-columns: 1fr; padding-top: 36px; }
@@ -185,7 +197,7 @@
 
 <h2 id="why-ml"><span class="num">2</span>Why machine learning, and what it competes with</h2>
 <p class="lead">Part of this can be done without AI. The question is whether ML beats the best of the simple rules.</p>
-<figure><img src="figures/heatmap_hour_weekday.png" alt="Heatmap of average network pickups by hour and weekday: weekday peaks at 8 am and 5 pm, weekend midday hump"><figcaption><strong>The regular part is easy.</strong> Commute peaks and weekend afternoons repeat every week, and a simple average captures them. What it misses is everything that varies: weather, season, semesters, events, new stations.</figcaption></figure>
+<figure data-chart="heatmap"><img src="figures/heatmap_hour_weekday.png" alt="Heatmap of average network pickups by hour and weekday: weekday peaks at 8 am and 5 pm, weekend midday hump"><figcaption><strong>The regular part is easy.</strong> Commute peaks and weekend afternoons repeat every week, and a simple average captures them. What it misses is everything that varies: weather, season, semesters, events, new stations.</figcaption></figure>
 <p><strong>The non-AI alternatives.</strong> An operator can plan with rules; three serve as baselines:</p>
 <ul>
 <li><strong>Same hour last week</strong>: copy last week's count.</li>
@@ -313,15 +325,15 @@
 </table></div>
 <p class="meta">Lower MAE and deviance are better; higher R² and hit rate are better. LightGBM and the network: mean ± standard deviation over 3 seeds. <span class="tag">exploratory</span>*The four-week historical average was introduced as a comparison after the initial test evaluation revealed seasonal bias in the all-period historical average. No model parameters, features or selection criteria were subsequently changed.</p>
 
-<figure><img src="figures/ci_gain.png" alt="Dot plot with 95% confidence intervals of the percentage change in MAE for each model against each baseline; all intervals lie left of zero"><figcaption><strong>The gain is real, against every baseline.</strong> 95% intervals from resampling whole days never cross zero. Against the strongest baseline, LightGBM cuts MAE by 5.6% (−4.3% to −7.0%). In absolute terms that is about 0.05 bikes per station-hour: modest.</figcaption></figure>
+<figure data-chart="ci"><img src="figures/ci_gain.png" alt="Dot plot with 95% confidence intervals of the percentage change in MAE for each model against each baseline; all intervals lie left of zero"><figcaption><strong>The gain is real, against every baseline.</strong> 95% intervals from resampling whole days never cross zero. Against the strongest baseline, LightGBM cuts MAE by 5.6% (−4.3% to −7.0%). In absolute terms that is about 0.05 bikes per station-hour: modest.</figcaption></figure>
 
-<figure><img src="figures/mae_by_group_test.png" alt="Horizontal grouped bar chart of MAE by group for three baselines and three models"><figcaption><strong>The gain sits where trucks matter.</strong> At the busiest 10% of stations LightGBM's error falls from 2.12 to 1.86 pickups per hour (−12%); at weekday peaks from 1.36 to 1.21 (−11%); at new stations from 0.75 to 0.54.</figcaption></figure>
+<figure data-chart="groups"><img src="figures/mae_by_group_test.png" alt="Horizontal grouped bar chart of MAE by group for three baselines and three models"><figcaption><strong>The gain sits where trucks matter.</strong> At the busiest 10% of stations LightGBM's error falls from 2.12 to 1.86 pickups per hour (−12%); at weekday peaks from 1.36 to 1.21 (−11%); at new stations from 0.75 to 0.54.</figcaption></figure>
 
 <p class="key"><strong>LightGBM is best overall, but not everywhere:</strong> at the quiet half of stations, the station × hour × weekday average is slightly more accurate (0.373 vs 0.385). A cheap rule is good enough there.</p>
 
-<figure><img src="figures/example_station_week.png" alt="Line chart of actual and predicted hourly pickups at MIT at Mass Ave / Amherst St for Sep 14 to 20, 2026"><figcaption><strong>Predicted the night before, at the busiest year-round station.</strong> The model tracks the commute peaks and smooths the hour-to-hour noise it cannot know in advance.</figcaption></figure>
+<figure data-chart="week"><img src="figures/example_station_week.png" alt="Line chart of actual and predicted hourly pickups at MIT at Mass Ave / Amherst St for Sep 14 to 20, 2026"><figcaption><strong>Predicted the night before, at the busiest year-round station.</strong> The model tracks the commute peaks and smooths the hour-to-hour noise it cannot know in advance.</figcaption></figure>
 
-<figure><img src="figures/rolling_months.png" alt="Line chart of monthly MAE from November 2025 to June 2026 for baselines and models"><figcaption><strong>It also holds in winter.</strong> Each month was predicted by models trained only on earlier data; LightGBM beat every baseline in all 8 months. The best <em>baseline</em> changes with the season (the all-period average struggles in winter, last week's count in spring); the model does not have to choose.</figcaption></figure>
+<figure data-chart="rolling"><img src="figures/rolling_months.png" alt="Line chart of monthly MAE from November 2025 to June 2026 for baselines and models"><figcaption><strong>It also holds in winter.</strong> Each month was predicted by models trained only on earlier data; LightGBM beat every baseline in all 8 months. The best <em>baseline</em> changes with the season (the all-period average struggles in winter, last week's count in spring); the model does not have to choose.</figcaption></figure>
 
 <h3>Was the extra complexity worth it?</h3>
 <p>Partly. LightGBM is the most accurate and the most stable (seed spread under 0.001). The neural network is close (0.799) but varies more between seeds (± 0.007) and did not justify its extra complexity. Poisson regression captures much of the deviance gain but less of the MAE gain: the interactions are what the trees add. All three are cheap to run nightly: one night's 14,000 predictions take about a second.</p>
@@ -337,7 +349,7 @@
 <h2 id="failures"><span class="num">5</span>Where the model fails</h2>
 <p class="lead">The model is only as good as the information available at midnight.</p>
 
-<figure><img src="figures/daily_mae_test.png" alt="Line chart of daily MAE over the test period for LightGBM and the average baseline, with July 4, move-in, the storm and Head of the Charles marked"><figcaption><strong>Daily error.</strong> On the storm days the model's error falls far below the baseline's (0.25 vs 0.69 on 27 Sep), because the forecast warned it; the baseline expected a normal weekend. The hardest days for both are sunny Saturdays.</figcaption></figure>
+<figure data-chart="daily"><img src="figures/daily_mae_test.png" alt="Line chart of daily MAE over the test period for LightGBM and the average baseline, with July 4, move-in, the storm and Head of the Charles marked"><figcaption><strong>Daily error.</strong> On the storm days the model's error falls far below the baseline's (0.25 vs 0.69 on 27 Sep), because the forecast warned it; the baseline expected a normal weekend. The hardest days for both are sunny Saturdays.</figcaption></figure>
 
 <h3>Unusual weather: decisive, when the forecast is right</h3>
 <p>A storm on 26–28 September brought ~50 mm of rain a day and ridership collapsed:</p>
@@ -383,7 +395,7 @@
 
 <h2 id="errors"><span class="num">6</span>Understanding the remaining error</h2>
 <p class="lead">Prediction error = learning error + irreducible error. This project gives evidence on both, but measures neither exactly.</p>
-<figure><img src="figures/learning_curve.png" alt="Line chart of LightGBM validation MAE against training rows from 0.5 to 3.5 million, decreasing slowly"><figcaption><strong>More rows help, less and less.</strong> 2M → 3.5M rows improves validation MAE by only 0.2%. No model was fitted on the full ~10M rows, so the cost of sampling is an <em>estimate</em> from this curve: probably under 0.5%. The y-axis is zoomed: the whole curve spans about 1.2% of MAE.</figcaption></figure>
+<figure data-chart="learning"><img src="figures/learning_curve.png" alt="Line chart of LightGBM validation MAE against training rows from 0.5 to 3.5 million, decreasing slowly"><figcaption><strong>More rows help, less and less.</strong> 2M → 3.5M rows improves validation MAE by only 0.2%. No model was fitted on the full ~10M rows, so the cost of sampling is an <em>estimate</em> from this curve: probably under 0.5%. The y-axis is zoomed: the whole curve spans about 1.2% of MAE.</figcaption></figure>
 <table>
 <tr><th>Observation</th><th>What it suggests</th></tr>
 <tr><td>More training rows help, with shrinking returns</td><td>Some learning error remains; more <em>rows</em> remove only a little of it</td></tr>
@@ -476,5 +488,6 @@
 </main>
 <script src="assets/leaflet/leaflet.js"></script>
 <script src="assets/explorer.js"></script>
+<script src="assets/charts.js"></script>
 </body>
 </html>
