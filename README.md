@@ -47,6 +47,7 @@ uv run python -m src.sample_check                   # do the 2M-row samples matc
 uv run python -m src.busy_hours                     # busy-hour confusion matrix (added after the test)
 uv run python -m src.leak_check                     # look-ahead sensitivity check (D33)
 uv run python -m src.figures                        # results/figures + docs/figures
+uv run python -m src.explorer_data                  # webpage forecast explorer data (docs/data/explorer)
 ```
 
 All randomness is seeded (sampling seed 0; model seeds 0, 1, 2). Run times are in [Run times](#run-times).
@@ -71,7 +72,7 @@ src/            pipeline code (one module per step)
 tests/          pytest: unit tests, day-ahead leakage tests, integration test
 results/        metrics, check reports, figures
 data/snapshots/ the station feed used for the results (other data is not committed; rebuild with step 1)
-docs/           webpage (GitHub Pages)
+docs/           webpage (GitHub Pages); docs/data/explorer = saved test predictions for the map explorer; docs/assets/leaflet = Leaflet 1.9.4 (BSD-2)
 plan.md, DECISIONS.md, CLAUDE.md
 ```
 

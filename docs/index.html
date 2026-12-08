@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="assets/leaflet/leaflet.css">
 <title>Tomorrow's bikes: day-ahead demand at every Bluebikes station</title>
 <style>
   :root { --blue:#075CB5; --navy:#102238; --bg:#F4F7FA; --white:#FFFFFF; --text:#102238; --muted:#526173;
@@ -85,6 +86,20 @@
   .cm .miss { background: var(--amber-bg); }
   .answers dt { font-weight: 700; margin-top: 14px; }
   .answers dd { margin: 2px 0 0; max-width: 72ch; }
+  .ex-controls { display: flex; flex-wrap: wrap; gap: 14px 22px; align-items: end; margin: 14px 0 10px; font-size: .9rem; }
+  .ex-controls label { display: flex; flex-direction: column; gap: 4px; font-weight: 600; color: var(--navy); }
+  .ex-controls select, .ex-controls input { font: inherit; font-weight: 400; padding: 5px 6px; border: 1px solid var(--line); border-radius: 4px; background: #fff; }
+  .ex-controls input[type=range] { padding: 0; width: 220px; }
+  #ex-hour-label { font-weight: 400; color: var(--muted); }
+  #ex-map { height: 460px; border: 1px solid var(--line); background: #EEF2F6; }
+  #ex-legend { font-size: .8rem; color: var(--muted); margin: 8px 0; }
+  #ex-legend .sw { display: inline-block; width: 12px; height: 12px; border-radius: 50%; vertical-align: -1px; margin: 0 3px 0 6px; }
+  #ex-summary { font-size: .92rem; margin: 8px 0; }
+  #ex-status { color: var(--amber); font-size: .9rem; }
+  .ex-chart { width: 100%; height: auto; font-size: 11px; fill: #526173; }
+  .ex-key { font-size: .8rem; color: var(--muted); }
+  .ex-key .ln { display: inline-block; width: 22px; border-top: 2px solid; vertical-align: 4px; margin: 0 4px 0 10px; }
+  .ex-key .ln.dash { border-top-style: dashed; }
   footer { border-top: 1px solid var(--line); margin-top: 60px; padding-top: 16px; }
   @media (max-width: 860px) {
     .hero .in { grid-template-columns: 1fr; padding-top: 36px; }
@@ -103,7 +118,7 @@
   <a class="brand" href="#top">Tomorrow's Bikes</a>
   <a href="#problem">Problem</a><a href="#why-ml">Why ML</a><a href="#method">Data &amp; method</a>
   <a href="#results">Results</a><a href="#failures">Failures</a><a href="#errors">Errors</a>
-  <a href="#limitations">Limitations</a><a href="#conclusion">Conclusion</a><a href="#appendix">Appendix</a>
+  <a href="#limitations">Limitations</a><a href="#conclusion">Conclusion</a><a href="#explorer-section">Explorer</a><a href="#appendix">Appendix</a>
 </div></nav>
 
 <header class="hero" id="top"><div class="in">
@@ -118,7 +133,7 @@
       <div class="stat"><div class="v good">−5.6%</div><div class="l">MAE vs the strongest baseline (95% CI −4.3% to −7.0%)</div></div>
       <div class="stat"><div class="v good">−18.4%</div><div class="l">Poisson deviance vs the same baseline</div></div>
     </div>
-    <div class="links"><a href="#method">Methodology</a><a href="#results">Results</a><a href="https://github.com/alamergt/bluebikes-demand-forecast">GitHub repository</a></div>
+    <div class="links"><a href="#method">Methodology</a><a href="#results">Results</a><a href="#explorer-section">Forecast explorer</a><a href="https://github.com/alamergt/bluebikes-demand-forecast">GitHub repository</a></div>
   </div>
   <figure><img src="figures/station_map.png" alt="Map of Bluebikes station locations, one dot per station, larger and darker dots for busier stations, concentrated in Cambridge and central Boston"><figcaption>The network, from our own trip data: darker and larger = more pickups per hour.</figcaption></figure>
 </div></header>
@@ -281,7 +296,7 @@
 <li>Impossible trips (no station, under a minute, over a day, bad timestamps) are removed and counted.</li>
 <li>Models refuse inputs with missing weather or calendar values, negative counts or impossible hours, and accept missing history (new or seasonal stations).</li>
 <li>A station never seen in training still gets a prediction (nearest station, location features, or a learned "unknown station" vector).</li>
-<li>The test evaluation refuses to run until the chosen settings are committed. 29 automated tests cover these cases and check that no history feature uses pickups from the day being predicted.</li>
+<li>The test evaluation refuses to run until the chosen settings are committed. 30 automated tests cover these cases and check that no history feature uses pickups from the day being predicted.</li>
 </ul>
 </details>
 
@@ -412,6 +427,28 @@
 </dl>
 
 <h2 id="appendix"><span class="num">A</span>Appendix</h2>
+<h3 id="explorer-section">Explore the test-period forecasts</h3>
+<p class="meta"><strong>Historical test-period forecast explorer, not a live service.</strong> Every number is a saved prediction made the night before (LightGBM, mean of 3 seeds) or the station × hour × weekday average baseline, next to the pickups that actually happened, for 1 Jul – 31 Oct 2026. Pick a day and hour; click a station for its 24 hours.</p>
+<div id="explorer">
+  <div class="ex-controls">
+    <label>Day <select id="ex-date" aria-label="Test day"></select></label>
+    <label>Hour <span id="ex-hour-label"></span><input id="ex-hour" type="range" min="0" max="23" step="1" value="8" aria-label="Hour of day"></label>
+    <label>Show <select id="ex-mode" aria-label="What to show">
+      <option value="actual">Actual pickups</option>
+      <option value="model">LightGBM prediction</option>
+      <option value="base">Baseline prediction</option>
+      <option value="model_err">LightGBM error (predicted − actual)</option>
+      <option value="base_err">Baseline error (predicted − actual)</option>
+    </select></label>
+  </div>
+  <p id="ex-status" hidden></p>
+  <div id="ex-map" role="region" aria-label="Map of stations colored by the selected value"></div>
+  <div id="ex-legend"></div>
+  <p id="ex-summary"></p>
+  <div id="ex-panel"></div>
+  <noscript><p class="meta">The explorer needs JavaScript; all results are also in the tables above.</p></noscript>
+</div>
+<p class="meta">Map data and tiles © OpenStreetMap contributors; map library <a href="https://leafletjs.com">Leaflet</a> (BSD-2), served from this site. Try 27 Sep (the storm) or 4 Jul (fireworks) with the error views.</p>
 <details><summary>Data sources</summary>
 <table>
 <tr><th>Data</th><th>Source</th><th>Use</th></tr>
@@ -429,7 +466,7 @@
 <ul>
 <li><a href="https://github.com/alamergt/bluebikes-demand-forecast">GitHub repository</a> · <a href="https://github.com/alamergt/bluebikes-demand-forecast#reproduce-everything">README: commands to reproduce every number and figure</a></li>
 <li><a href="https://github.com/alamergt/bluebikes-demand-forecast/blob/main/DECISIONS.md">Decisions log</a> (every judgment call, including corrections) · <a href="https://github.com/alamergt/bluebikes-demand-forecast/blob/main/results/checks.md">Verification checks</a> · <a href="https://github.com/alamergt/bluebikes-demand-forecast/blob/main/results/test/summary.md">Full test results</a></li>
-<li><a href="https://github.com/alamergt/bluebikes-demand-forecast/tree/main/src">Source code</a> · <a href="https://github.com/alamergt/bluebikes-demand-forecast/tree/main/tests">29 automated tests</a></li>
+<li><a href="https://github.com/alamergt/bluebikes-demand-forecast/tree/main/src">Source code</a> · <a href="https://github.com/alamergt/bluebikes-demand-forecast/tree/main/tests">30 automated tests</a></li>
 <li>Exact package versions (<code>uv.lock</code>), fixed seeds (sample 0; models 0, 1, 2), no API keys.</li>
 </ul>
 </details>
@@ -437,5 +474,7 @@
 <footer class="meta">MIT 15.561 Digital Revolution, Homework 4 · Data: Bluebikes trip history (<a href="https://bluebikes.com/data-license-agreement">data license</a>), Open-Meteo · Code: <a href="https://github.com/alamergt/bluebikes-demand-forecast">github.com/alamergt/bluebikes-demand-forecast</a></footer>
 
 </main>
+<script src="assets/leaflet/leaflet.js"></script>
+<script src="assets/explorer.js"></script>
 </body>
 </html>
