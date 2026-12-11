@@ -135,10 +135,10 @@
 
 <header class="hero" id="top"><div class="in">
   <div>
-    <div class="kicker">MIT 15.561 · Homework 4 · ML case study</div>
+    <div class="kicker">Bluebikes Demand Forecasting · Machine Learning Case Study</div>
     <h1>Tomorrow's Bikes</h1>
     <p class="sub">Day-ahead demand forecasting across Boston's Bluebikes network.</p>
-    <p class="finding">At midnight, can machine learning predict how many bikes will be taken from every station, every hour, tomorrow, better than the rules an operator could use instead? <strong>Yes, modestly overall and more where it matters:</strong> LightGBM's error is 5.6% lower than the strongest non-AI baseline (the station × hour × weekday average), 12% lower at the busiest stations, and no lower at quiet ones.</p>
+    <p class="finding">At midnight, can machine learning predict how many bikes will be taken from every station, every hour, tomorrow, better than the rules an operator could use instead? <strong>Yes, modestly overall and more where it matters:</strong> LightGBM's error is 5.6% lower than the strongest non-AI baseline (the station × hour × weekday average), 12% lower at the busiest stations, and slightly higher at quiet ones.</p>
     <div class="stats">
       <div class="stat"><div class="v">13.4M</div><div class="l">trips, Jan 2024 – Oct 2026</div></div>
       <div class="stat"><div class="v">647</div><div class="l">stations</div></div>
@@ -189,10 +189,10 @@
   <line x1="480" y1="176" x2="561" y2="128" stroke="#102238" stroke-width="2" marker-end="url(#ar)"/>
   <line x1="375" y1="146" x2="375" y2="98" stroke="#C77700" stroke-width="2" stroke-dasharray="5 4" marker-end="url(#ara)"/>
 </svg>
-<p class="meta">Solid arrows: the umbrella logic. Dashed: the caveat.</p>
+<p class="meta">Solid arrows: predictive relationships. Dashed: the caveat.</p>
 
-<p><strong>An umbrella problem, not a rain dance.</strong> The payoff comes from <em>knowing</em> tomorrow's pickups, not from <em>changing</em> them, so a predictive model fits; it says nothing about causes. The caveat (dashed arrow): the truck plan affects realized pickups, since an empty station records none. The model learns pickups under Bluebikes' current rebalancing, which understate true demand.</p>
-<p><strong>The day-ahead rule.</strong> The model only uses what the operator knows at midnight; same-day counts and the weather that actually happened are off limits. A later review found a few small exceptions, measured under <a href="#limitations">limitations</a>; they do not change the results.</p>
+<p><strong>A prediction problem, not a causal one.</strong> The payoff comes from <em>knowing</em> tomorrow's pickups, not from <em>changing</em> them, so a predictive model fits; it says nothing about causes. The caveat (dashed arrow): the truck plan affects which pickups are recorded, since an empty station records none. The model learns pickups under Bluebikes' current rebalancing, which can fall short of true demand.</p>
+<p><strong>The day-ahead rule.</strong> The model only uses what the operator knows at midnight; same-day counts and the weather that actually happened are off limits. A later review found a few small exceptions, measured under <a href="#limitations">limitations</a>; their measured effect on the results is small.</p>
 <p><strong>Pickups, not drop-offs.</strong> Pickups show where bikes will be needed. Drop-offs, which show where docks will be needed, are not modeled.</p>
 
 <h2 id="why-ml"><span class="num">2</span>Why machine learning, and what it competes with</h2>
@@ -204,7 +204,7 @@
 <li><strong>Station × hour × weekday average</strong>: the station's usual demand at this hour and weekday over all past weeks (about 2.5 years). This turned out to be the strongest.</li>
 <li><strong>Last-4-weeks average</strong> <span class="tag">exploratory</span>: the same average over only the last 4 weeks, added after the test (see <a href="#results">results</a>).</li>
 </ul>
-<p><strong>Why rules run out.</strong> Demand depends on factors that <em>interact</em>: rain hurts weekend leisure trips more than commutes, and a station near MIT empties at 9 am in term time but not in August. Nobody can write those rules down for 600 stations, which is the course's test for when ML is appropriate.</p>
+<p><strong>Why rules run out.</strong> Demand depends on factors that <em>interact</em>: rain hurts weekend leisure trips more than commutes, and a station near MIT empties at 9 am in term time but not in August. Nobody can write those rules down for 600 stations, but a model can learn them from 2.5 years of examples.</p>
 
 <h2 id="method"><span class="num">3</span>Data and method</h2>
 <p class="lead">13.4 million public trips become 12.9 million station-hours, split by time and evaluated once.</p>
@@ -243,9 +243,9 @@
 <tr><th>Model</th><th>Why it is here</th><th>Tradeoff</th></tr>
 <tr><td><strong>Poisson regression</strong></td><td>Simplest ML reference: linear, interpretable</td><td>Misses interactions unless written by hand</td></tr>
 <tr><td><strong>LightGBM</strong> (gradient-boosted trees)</td><td>Main model: strong on tables, learns interactions, handles missing values</td><td>Less transparent</td></tr>
-<tr><td><strong>Neural network</strong> (PyTorch, station embeddings)</td><td>Tests whether more complexity helps: each station learns a vector, so similar stations can share patterns</td><td>Slower, more settings, harder to explain</td></tr>
+<tr><td><strong>Neural network</strong> (PyTorch, station embeddings)</td><td>Tests whether more complexity helps: each station learns a vector, so similar stations can share patterns</td><td>More settings, less stable across seeds, harder to explain</td></tr>
 </table>
-<p><strong>Why a Poisson loss:</strong> pickups are non-negative counts whose spread grows with the average, which is what a Poisson loss assumes.</p>
+<p><strong>Why a Poisson loss:</strong> pickups are non-negative counts, mostly small and often zero, whose spread grows with the average. A Poisson loss is designed for outcomes like these; using it does not assume that pickups follow an exact Poisson distribution.</p>
 <p><strong>A fair contest.</strong> Every model got the same tuning budget (12 settings) on the same 2-million-row sample, scored on the validation months. The chosen settings were <strong>frozen and committed before any test prediction</strong> (06:55, 6 Dec 2026), so the test score could not be tuned.</p>
 
 <h3>How performance was measured</h3>
@@ -259,7 +259,7 @@
 <li><strong>Top-50 hit rate</strong>: of each day's 50 busiest station-hours, how many the model ranked in its own top 50. Closest to the truck decision.</li>
 <li><strong>Groups</strong>, defined from training data before seeing results: busy (top 10% of stations), medium, quiet (bottom 50%), weekday peaks (7–10 am, 4–7 pm), new stations.</li>
 <li><strong>95% confidence intervals</strong>: bootstrap resampling whole days, so a gain can be told apart from noise.</li>
-<li><strong>Winter check</strong>: the test has no winter, so each month Nov 2025 – Jun 2026 was also predicted by models trained only on earlier data.</li>
+<li><strong>Winter check</strong>: the test has no winter, so each month Nov 2025 – Jun 2026 was also predicted by models refitted only on earlier data, with the same frozen settings (a retrospective check, not an independent test).</li>
 </ul>
 </details>
 <details><summary>Feature definitions</summary>
@@ -336,7 +336,7 @@
 
 <figure data-chart="week"><img src="figures/example_station_week.png" alt="Line chart of actual and predicted hourly pickups at MIT at Mass Ave / Amherst St for Sep 14 to 20, 2026"><figcaption><strong>One week at the busiest year-round station,</strong> each day predicted the night before: the model tracks the commute peaks but not the hour-to-hour noise.</figcaption></figure>
 
-<figure data-chart="rolling"><img src="figures/rolling_months.png" alt="Line chart of monthly MAE from November 2025 to June 2026 for baselines and models"><figcaption><strong>It also holds in winter.</strong> Each month was predicted by models trained only on earlier data; LightGBM beat every baseline in all 8 months. The best <em>baseline</em> changes with the season (the all-period average struggles in winter, last week's count in spring); the model does not have to choose.</figcaption></figure>
+<figure data-chart="rolling"><img src="figures/rolling_months.png" alt="Line chart of monthly MAE from November 2025 to June 2026 for baselines and models"><figcaption><strong>It also holds in winter, in a retrospective check.</strong> Each month was predicted by models refitted only on earlier data, but with the settings chosen on Apr–Jun 2026, which are among these months. It is a look back across seasons, not a fully independent test. LightGBM beat every baseline in all 8 months. The best <em>baseline</em> changes with the season (the all-period average struggles in winter, last week's count in spring); the model does not have to choose.</figcaption></figure>
 
 <h3>Was the extra complexity worth it?</h3>
 <p>Partly. LightGBM is the most accurate and the most stable across seeds. The neural network came close (0.799 ± 0.007) but did not justify its extra complexity. All three models are cheap enough to run nightly.</p>
@@ -368,7 +368,7 @@
 <ul>
 <li><strong>Special events:</strong> on July 4 the model was slightly <em>worse</em> than the baseline (MAE 0.867 vs 0.855); fireworks are not in the features.</li>
 <li><strong>Busy leisure days:</strong> the worst days are sunny Saturdays with 20,000–24,000 trips.</li>
-<li><strong>Quiet stations:</strong> no better than the simple average (0.385 vs 0.373).</li>
+<li><strong>Quiet stations:</strong> slightly worse than the simple average (0.385 vs 0.373).</li>
 <li><strong>New stations:</strong> better than the nearest-station baseline (0.535 vs 0.752), but only 23 stations.</li>
 <li><strong>Empty stations:</strong> 0.2% of station-hours look like empty stations; this flag catches only obvious cases.</li>
 </ul>
@@ -384,13 +384,13 @@
 
 <h3>A yes/no view: will a station be busy this hour? <span class="tag">exploratory</span></h3>
 <p class="meta">Added after the test, as a second view of the same saved predictions; nothing was refitted.</p>
-<p>Only <strong>7.6%</strong> of station-hours are busy (5+ pickups), so a rule that <strong>always says "quiet"</strong> is <strong>92.4% accurate</strong> and never finds one: the 98%-accuracy trap from class. Precision and recall are what matter.</p>
+<p>Only <strong>7.6%</strong> of station-hours are busy (5+ pickups), so a rule that <strong>always says "quiet"</strong> is <strong>92.4% accurate</strong> and never finds one. When one class is this rare, accuracy mostly rewards predicting the common class, so precision (how many alarms are right) and recall (how many busy hours are caught) are what matter.</p>
 <table class="cm">
 <tr><th>LightGBM</th><th class="n">Actually busy</th><th class="n">Actually quiet</th></tr>
 <tr><th>Predicted busy</th><td class="n hit"><strong>65,685</strong> correct alarms</td><td class="n miss">19,537 false alarms</td></tr>
 <tr><th>Predicted quiet</th><td class="n miss">71,857 missed</td><td class="n hit"><strong>1,657,417</strong> correctly quiet</td></tr>
 </table>
-<p><strong>What the errors cost:</strong> a false alarm wastes a truck stop; a miss leaves riders without a bike. Which matters more is the operator's call.</p>
+<p><strong>What the errors could cost:</strong> a false alarm may send a truck stop where it was not needed; a miss may leave riders without a bike, if the station also runs short. Which matters more is the operator's call.</p>
 <details><summary>Precision, recall and F1 for every approach</summary>
 <table>
 <tr><th>Method</th><th class="n">Accuracy</th><th class="n">Precision</th><th class="n">Recall</th><th class="n">F1</th></tr>
@@ -414,15 +414,15 @@
 <tr><td>July 4 and other events are missed</td><td>More informative <em>features</em> (event calendars) could make these hours predictable</td></tr>
 <tr><td>Perfect weather barely improves average MAE, but forecast misses cause the worst days</td><td>Weather uncertainty at midnight limits the information, not the model</td></tr>
 <tr><td>Similar conditions produce different counts</td><td>Possibly irreducible with these features, but other information might explain part of it</td></tr>
-<tr><td>Empty stations record zero pickups</td><td>A measurement problem: the label is wrong, which neither more data nor a better model fixes</td></tr>
+<tr><td>Empty stations record zero pickups</td><td>A measurement problem: the label can be lower than true demand, which neither more data nor a better model fixes</td></tr>
 </table>
 <p><strong>Diminishing returns do not prove the remaining error is irreducible:</strong> more <em>rows</em> help little, but more informative <em>features</em> (event schedules, station availability, local weather) could still reduce it.</p>
 
 <h2 id="limitations"><span class="num">7</span>Limitations</h2>
 <div class="warn">
 <ul>
-<li><strong>Small look-aheads in the data, found after the test.</strong> A few inputs used information not strictly available at midnight (mainly, a station counted as active if it had a pickup up to 3 days <em>later</em>). Removing the affected 0.63% of rows changes LightGBM's gain from 6.0% to 5.9%. Details below.</li>
-<li><strong>Recorded pickups are not demand.</strong> Empty stations record 0, and the test labels are censored the same way, so the error at busy stations is understated.</li>
+<li><strong>Small look-aheads in the data, found after the test.</strong> A few inputs used information not strictly available at midnight (mainly, a station counted as active if it had a pickup up to 3 days <em>later</em>). Removing the affected 0.63% of test rows, without rebuilding features or refitting the models, changes LightGBM's gain from 6.0% to 5.9%. This suggests the effect is small; it does not prove that every look-ahead is harmless. Details below.</li>
+<li><strong>Recorded pickups are not demand.</strong> Empty stations record 0, and the test labels are recorded pickups too, so the errors reported here may not reflect errors in predicting true demand, especially at busy stations.</li>
 <li><strong>Rebalancing shapes the data.</strong> The model learns pickups under the current practice; a different practice would change them.</li>
 <li><strong>Pickups only, not drop-offs.</strong> A full plan also needs drop-offs (where docks will be needed); the same pipeline could predict them.</li>
 <li><strong>Forecast errors and missing events.</strong> The model inherits weather-forecast misses and knows nothing about fireworks, games or concerts.</li>
@@ -432,11 +432,11 @@
 </div>
 <details><summary>Look-ahead details and other minor limitations</summary>
 <ul>
-<li><strong>Active-station rule:</strong> a station counts as active if it had a pickup within 3 days before or after a day, so just before a station starts, its rows and history features hint that it is about to start. This affects 0.63% of test station-hours (0.03% of pickups); removing them changes LightGBM's gain over the average baseline from 6.0% to 5.9% (<a href="https://github.com/alamergt/bluebikes-demand-forecast/blob/main/results/leak_check.md">check</a>).</li>
+<li><strong>Active-station rule:</strong> a station counts as active if it had a pickup within 3 days before or after a day, so just before a station starts, its rows and history features hint that it is about to start. This affects 0.63% of test station-hours (0.03% of pickups); removing them changes LightGBM's gain over the average baseline from 6.0% to 5.9%. This is a sensitivity check on the saved predictions: features were not rebuilt and models were not refitted with a past-only rule. The gain is computed on seed-averaged predictions, so it differs slightly from the 5.6% headline (<a href="https://github.com/alamergt/bluebikes-demand-forecast/blob/main/results/leak_check.md">check</a>).</li>
 <li><strong>Station features:</strong> dock capacity comes from the December 2026 station feed, not historical records; the count of nearby stations includes stations that opened later; station locations are averaged over all trips, including later ones.</li>
 <li><strong>Trip filter:</strong> trips over 24 hours are removed using a duration not known at midnight (0.07% of trips).</li>
 <li><strong>Weather:</strong> city-wide weather from one point misses local showers.</li>
-<li><strong>Seasons:</strong> the rolling check covers Nov–Jun (the network only Jan–Feb); fleet and pricing changes could also shift demand.</li>
+<li><strong>Seasons:</strong> the rolling check covers Nov–Jun (the network only Jan–Feb) and reuses settings tuned on Apr–Jun, so it is retrospective; fleet and pricing changes could also shift demand.</li>
 <li><strong>Daylight saving:</strong> trip times carry no time-zone offset, so the repeated autumn hour is merged.</li>
 </ul>
 </details>
@@ -444,7 +444,7 @@
 <h2 id="conclusion"><span class="num">8</span>Conclusion</h2>
 <dl class="answers">
 <dt>Does ML outperform conventional methods?</dt>
-<dd>Yes. All three models beat all three non-AI baselines on the test period, with confidence intervals that exclude zero, and LightGBM did so in every rolling month including winter.</dd>
+<dd>Yes. All three models beat all three non-AI baselines on the test period, with confidence intervals that exclude zero. LightGBM also beat them in every month of a retrospective check that covers winter.</dd>
 <dt>By how much?</dt>
 <dd>Modestly on average: 5.6% lower MAE and 18.4% lower Poisson deviance than the strongest baseline, about 0.05 bikes per station-hour.</dd>
 <dt>Where does it add the most value?</dt>
@@ -502,7 +502,7 @@
 </ul>
 </details>
 
-<footer class="meta">MIT 15.561 Digital Revolution, Homework 4 · Data: Bluebikes trip history (<a href="https://bluebikes.com/data-license-agreement">data license</a>), Open-Meteo · Code: <a href="https://github.com/alamergt/bluebikes-demand-forecast">github.com/alamergt/bluebikes-demand-forecast</a></footer>
+<footer class="meta">MIT 15.561 Digital Revolution, Homework 4 · An independent project using public data; not affiliated with Bluebikes or Lyft · Data: Bluebikes trip history (<a href="https://bluebikes.com/data-license-agreement">data license</a>), Open-Meteo · Code: <a href="https://github.com/alamergt/bluebikes-demand-forecast">github.com/alamergt/bluebikes-demand-forecast</a></footer>
 
 </main>
 <script src="assets/leaflet/leaflet.js"></script>

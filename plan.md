@@ -54,6 +54,7 @@ All three use the same features and the same validation period.
 
 - **Equal tuning budget:** the same number of settings per model, tuned on a ~2M-row sample of the training period.
 - The best setting per model is trained on full data; LightGBM and the network get 3 seeds each (mean ± spread reported).
+  - *Note (added later): superseded by `DECISIONS.md` D24. Full-data fits did not fit in this laptop's memory, so every model was finally fitted on a 2M-row random sample; D28 (learning curve) and D31 (sample vs full data) check what that costs. The original plan is kept as written.*
 - Before the test: retrain on train + validation with the chosen settings (fixed rounds/epochs).
 - **Check 3:** training vs validation loss curves; no steady rise in validation loss (overfitting).
 - **Freeze before the test:** chosen settings are written to `DECISIONS.md` and committed *before* the test set is evaluated.

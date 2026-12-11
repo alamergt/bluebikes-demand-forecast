@@ -77,6 +77,18 @@ docs/           webpage (GitHub Pages); docs/data/explorer = saved test predicti
 plan.md, DECISIONS.md, CLAUDE.md
 ```
 
+## Limitations
+
+Stated in full on the webpage (section 7) and in `DECISIONS.md`:
+
+- **Recorded pickups are not demand** (D13): an empty station records 0, and test labels are recorded pickups too, so the reported errors may not reflect errors in predicting true demand.
+- **Rebalancing shapes the data:** the model learns pickups under Bluebikes' current truck plan; a different plan would change them.
+- **Small look-aheads** (D33): mainly, the active-station rule uses pickups up to 3 days later. Removing the affected 0.63% of test rows, without rebuilding features or refitting, moves LightGBM's gain from 6.0% to 5.9% (seed-averaged predictions). This suggests a small effect; it does not prove every look-ahead is harmless.
+- **Pickups only** (D30), no drop-offs; no event calendar; weather-forecast misses are inherited.
+- **2M-row samples** (D24, D28, D31): the cost versus full-data fits is estimated, not measured.
+- **Seasons:** the main test has no winter; the rolling checks (D9) reuse settings tuned on Apr–Jun 2026, so they are a retrospective seasonal analysis, not a fully independent test.
+- **No proven operational benefit:** fewer empty stations or lower costs were not measured.
+
 ## Error handling
 
 - Downloads retry with backoff, verify file sizes and never leave partial files.
